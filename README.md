@@ -1,8 +1,8 @@
-# Gaita e voz
+# Gaita Fácil
 
 PWA de estudo de gaita diatônica em Dó e canto, para iniciantes. Uso pessoal, sem login; o progresso fica salvo no aparelho.
 
-**App:** https://delmoterceiro.github.io/gaita-e-voz/
+**App:** https://delmoterceiro.github.io/gaita-facil/
 
 ## Estrutura
 
