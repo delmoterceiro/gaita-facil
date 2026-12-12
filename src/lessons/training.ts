@@ -1,5 +1,6 @@
 // Gera o treino de uma música: notas, passagens, frases, emendas e música inteira.
-import { SONGS, songHoles, type CourseItem, type Song, type SongNote, bar } from './course';
+import { BEATS_PER_BAR, SONGS, songHoles, type CourseItem, type Song, type SongNote, bar } from './course';
+import { FREE_SONGS } from './songs';
 
 /** Músicas da aba "Músicas". */
 export const TRAINING_SONGS: Song[] = [
@@ -17,13 +18,17 @@ export const TRAINING_SONGS: Song[] = [
     ],
   },
   ...SONGS.filter((s) => s.id !== 's3'),
-];
+  ...FREE_SONGS,
+].sort((a, b) => (a.level ?? 1) - (b.level ?? 1));
 
 const BARS_PER_PHRASE = 2;
+/** Música longa: frases maiores, para o treino não ter etapas demais. */
+const LONG_SONG = 12;
 const MAX_PASSAGES = 4;
 const holeNumber = (h: string): number => Math.abs(Number(h));
 const isDraw = (h: string): boolean => h.startsWith('-');
-const holes = (notes: SongNote[]): string[] => notes.map((n) => n.hole);
+const beats = (b: SongNote[]): number => b.reduce((a, n) => a + n.beats, 0);
+const holes = (notes: SongNote[]): string[] => notes.map((n) => n.hole).filter(Boolean);
 
 /** Quanto maior, mais difícil: salto > mudar de furo e de ar > só um dos dois. */
 export function passageDifficulty(a: string, b: string): number {
@@ -48,6 +53,18 @@ export function hardPassages(seq: string[]): string[][] {
   return repeated ? [repeated, ...hard] : hard;
 }
 
+/** Divide a música em frases. */
+export function phrasesOf(song: Song): SongNote[][][] {
+  const size = song.bars.length > LONG_SONG ? BARS_PER_PHRASE * 2 : BARS_PER_PHRASE;
+  const out: SongNote[][][] = [];
+  // compasso incompleto do início não conta
+  const pickup = beats(song.bars[0]) < (song.meter ?? BEATS_PER_BAR) ? 1 : 0;
+  for (let i = pickup; i < song.bars.length; i += size) out.push(song.bars.slice(i === pickup ? 0 : i, i + size));
+  // sobra de um compasso só: junta na última frase
+  if (out.length > 1 && out.at(-1)!.length === 1) out.at(-2)!.push(...out.pop()!);
+  return out;
+}
+
 /** Monta as etapas de treino da música. */
 export function buildTraining(song: Song): CourseItem[] {
   const out: CourseItem[] = [];
@@ -70,8 +87,7 @@ export function buildTraining(song: Song): CourseItem[] {
     drill(2, `Passagem ${p.join(' → ')}`, new Set(p).size === 1 ? 'Separe as duas notas com a língua, como em "tá, tá".' : 'Devagar, sem tirar a boca da gaita.', plain(p));
 
   // 3. frases diferentes entre si
-  const phrases: SongNote[][][] = [];
-  for (let i = 0; i < song.bars.length; i += BARS_PER_PHRASE) phrases.push(song.bars.slice(i, i + BARS_PER_PHRASE));
+  const phrases = phrasesOf(song);
   const used = new Set<string>();
   /** Só acrescenta trechos com notas ainda não treinadas. */
   const fresh = (bars: SongNote[][]): boolean => {

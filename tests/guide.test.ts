@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { needsGuide } from '../src/storage';
 
-const novo = () => ({ best: {}, hits: {}, at: {} });
+const novo = () => ({ best: {}, hits: {}, at: {}, runs: {}, level: {} });
 
 describe('Primeiros passos', () => {
   it('só aparecem sozinhos para quem nunca usou o app', () => {

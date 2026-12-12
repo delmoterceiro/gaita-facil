@@ -15,6 +15,6 @@ export function getAudioContext(): AudioContext {
 }
 
 // iOS suspende o áudio ao trocar de app ou bloquear a tela: retoma ao voltar.
-document.addEventListener('visibilitychange', () => {
+globalThis.document?.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
 });

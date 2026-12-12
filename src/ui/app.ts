@@ -11,6 +11,8 @@ import { loadProgress, needsGuide, saveProgress } from '../storage';
 import { getAudioContext } from '../audio/context';
 import { Mic, MIC_MESSAGES, type MicError } from '../audio/mic';
 import { playTone } from '../audio/tone';
+import { LagMeter } from '../audio/latency';
+import { onInstallable } from './install';
 import { $, setLabel } from './dom';
 import { createLessonView } from './lessonView';
 import { createTheoryView } from './theoryView';
@@ -49,7 +51,7 @@ export function startApp(): void {
   const lesson = createLessonView(progress, () => tol, (t) => (mute = t), (id) => {
     setMode('teo');
     theory.openFrom(id, () => setMode('lic'));
-  }, () => mic.live);
+  }, () => mic.live, (t) => setMode(t));
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
 
   // ----- primeiros passos -----
@@ -98,6 +100,28 @@ export function startApp(): void {
   cfg.onclick = (e) => e.target === cfg && cfg.close(); // toque fora fecha
   $<HTMLSelectElement>('tol').onchange = (e) => (tol = Number((e.target as HTMLSelectElement).value));
 
+  // ----- atraso do microfone -----
+  let lagMeter: LagMeter | null = null;
+  $('lagbtn').onclick = async () => {
+    if (lagMeter) return;
+    await startMic();
+    if (!mic.live) return void ($('lagmsg').textContent = 'Sem o microfone não dá para medir. Libere o acesso e tente de novo.');
+    $('lagmsg').textContent = 'Medindo… são 6 bipes.';
+    lagMeter = new LagMeter((lag) => {
+      if (lag !== null) {
+        progress.lag = lag;
+        saveProgress(progress);
+      }
+      $('lagmsg').textContent = lag === null
+        ? 'Não ouvi os bipes com clareza. Aumente o volume, tire o fone e tente num lugar silencioso.'
+        : `Pronto: ${Math.round(lag * 1000)} milésimos de segundo. O "No tempo" já desconta isso.`;
+    });
+  };
+  onInstallable((ask) => {
+    $('install').classList.toggle('hide', !ask);
+    $('install').onclick = () => ask?.();
+  });
+
   // ----- canto -----
   $<HTMLSelectElement>('vsel').onchange = (e) => {
     C = newSingState((e.target as HTMLSelectElement).value as VoiceType);
@@ -145,7 +169,7 @@ export function startApp(): void {
     if (mode === 'can') return;
     // com música ou exemplo tocando, quem acende a gaita é o player
     if ((onSequence() && lesson.busy) || (mode === 'teo' && theory.busy)) return;
-    highlightHarp(midi, onSequence() ? lesson.target() : mode === 'teo' ? theory.target() : null);
+    highlightHarp(onSequence() && !lesson.showHeard ? null : midi, onSequence() ? lesson.target() : mode === 'teo' ? theory.target() : null);
   }
 
   function show(f: number, dt: number): void {
@@ -180,6 +204,11 @@ export function startApp(): void {
     const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.busy);
     const b = mic.read();
     const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX));
+    if (lagMeter) {
+      // medindo o atraso: nada mais escuta os bipes
+      if (lagMeter.push(f)) lagMeter = null;
+      return;
+    }
     show(f, dt);
     const level = rms(b);
     const dip = dips.push(level);
@@ -191,12 +220,13 @@ export function startApp(): void {
     if (mode === 'teo' && !muted) theory.tick(b, mic.sampleRate, f, n.midi, n.cents, dt, dip, level);
     if (!onSequence()) return;
     if (muted) return lesson.muted();
-    lesson.tick(b, mic.sampleRate, f, n.midi, n.cents, dt, dip);
+    lesson.tick(b, mic.sampleRate, f, n.midi, n.cents, dt, dip, level);
   }
 
   function stopMic(): void {
     cancelAnimationFrame(raf);
     mic.stop();
+    lagMeter = null;
     smoother.reset();
     $('mic').classList.remove('live');
     $('mic').setAttribute('aria-label', 'Ligar microfone');

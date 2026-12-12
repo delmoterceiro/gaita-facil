@@ -46,6 +46,8 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .n.blow{--c:var(--blow)}
 .n.draw{--c:var(--draw)}
 .n .len{opacity:.35}
+.n .small{font-size:12px}
+.n.secret{--c:var(--mut)}
 .n .ring{fill:none;stroke:none}
 .n.cur .ring{stroke:var(--ink);stroke-width:3}
 .n.past{--c:var(--ok)}
@@ -129,6 +131,9 @@ body:not([data-mode=det]):not([data-mode=can]) .stage{display:none}
 .chip.cur{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--ink)}
 .chip.ok{--c:var(--ok);background:var(--ok);color:#fff}
 .chip.miss{background:var(--card);color:var(--warn);border-color:var(--warn)}
+.advice{border-left:4px solid var(--ink);padding:2px 0 2px 12px;margin:10px 0 14px}
+.advice p{margin:0 0 8px;font-weight:600}
+.tip:empty{display:none}
 .timed .chip{position:relative}
 .timed .miss{background:none;color:var(--ink);border:2px dashed var(--ink)}
 .timed .skip{--c:var(--mut)}
@@ -155,14 +160,14 @@ body:not([data-mode=det]):not([data-mode=can]) .stage{display:none}
 body:not([data-mode=lic]):not([data-mode=mus]) .seqb,body:not([data-mode=teo]) .teob{display:none}
 
 /* Ajustes */
-dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,400px);background:var(--card);color:var(--ink)}
+dialog{max-height:92dvh;overflow-y:auto;border:0;border-radius:16px;padding:20px;width:min(92vw,400px);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(18,43,74,.5)}
 dialog h2{font-size:22px;font-weight:800;margin-bottom:14px}
 dialog .tip{margin:6px 0 18px}
 .field{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .file{position:relative;overflow:hidden;display:flex}
-.file button,#cfgclose,#cfgguide{width:100%}
-#cfgguide{margin-bottom:8px}
+.file button,#cfgclose,#cfgguide,#lagbtn,#install{width:100%}
+#cfgguide,#install{margin-bottom:8px}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
 
 /* Tablet e computador */
@@ -187,6 +192,21 @@ nav{flex:1}
 .say{padding-top:4px!important}
 .inst{font-size:36px}
 .harp{margin-top:6px}
+.read{max-width:none;margin:4px 0;font-size:16px}
+.lhits{margin-top:2px}
+.staff{margin-top:0}
+.instrow{min-height:42px}
+}
+@media (max-width:699px) and (max-height:760px){
+:root{--dock:80px}
+.dock #mic{width:66px;height:66px}
+.say{padding-top:2px!important}
+.inst{font-size:30px}
+.instrow{min-height:38px}
+.read{margin:4px 0;font-size:14px;line-height:1.35}
+.lhits{margin-top:2px}
+.harp{margin-top:4px;padding:5px 6px}
+.lstat{font-size:14px;line-height:1.3;min-height:2.6em}
 }
 
 /* Primeiros passos */

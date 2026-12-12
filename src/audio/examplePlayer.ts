@@ -21,6 +21,7 @@ export class ExamplePlayer {
     let at = 0;
     for (const n of ex.notes) {
       if (n.midi !== null) this.tone(ac, n.wave ?? 'triangle', midiToFreq(n.midi), t0 + at * spb, n.beats * spb * 0.85, n.vol ?? 0.3);
+      for (const m of n.chord ?? []) this.tone(ac, 'triangle', midiToFreq(m), t0 + at * spb, n.beats * spb * 0.95, 0.1);
       this.timers.push(window.setTimeout(() => onNote(n.midi), (0.1 + at * spb) * 1000));
       at += n.beats;
     }

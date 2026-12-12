@@ -1,5 +1,6 @@
 // Caminho do curso: lições, teoria curta e canções.
 import { LESSONS, type Lesson } from './lessons';
+import type { SkillSession } from './skills';
 
 /** Acertos para concluir uma lição. */
 export const HITS_TO_PASS = 3;
@@ -23,11 +24,15 @@ export interface PracticeStep {
 }
 
 export interface SongNote {
-  /** Vazio: batida sem nota (só ouvir). */
+  /** Vazio: pausa. */
   hole: string;
   beats: number;
   /** Sílaba cantada nesta nota. */
   syllable?: string;
+  /** Furos tocados juntos. */
+  chord?: string[];
+  /** A nota existe, mas o aluno precisa descobri-la. */
+  secret?: boolean;
 }
 
 export interface Song {
@@ -35,16 +40,22 @@ export interface Song {
   title: string;
   /** Passagens a treinar, se escolhidas à mão (senão, são achadas por regra). */
   passages?: string[][];
-  /** Compassos de 4 batidas. */
+  /** Batidas por compasso (padrão 4). */
+  meter?: number;
+  /** 1 = fácil, 2 = média, 3 = usa a gaita inteira. */
+  level?: 1 | 2 | 3;
+  /** O que a música treina. */
+  trains?: string;
+  /** Compassos; o primeiro pode ser incompleto (a música começa antes do tempo 1). */
   bars: SongNote[][];
 }
 
-/** "5 5 -5:2" → notas; sem ":", a nota dura uma batida. Sílabas separadas por espaço; "_" vira espaço. */
+/** "5 5 -5:2 r" → notas; "r" = pausa; sem ":", a nota dura uma batida. Sílabas separadas por espaço; "_" vira espaço. */
 export const bar = (s: string, lyric = ''): SongNote[] => {
   const syl = lyric ? lyric.split(' ') : [];
   return s.split(' ').map((x, i) => {
     const [hole, beats] = x.split(':');
-    return { hole, beats: beats ? Number(beats) : 1, ...(syl[i] ? { syllable: syl[i].replace(/_/g, ' ') } : {}) };
+    return { hole: hole === 'r' ? '' : hole, beats: beats ? Number(beats) : 1, ...(syl[i] ? { syllable: syl[i].replace(/_/g, ' ') } : {}) };
   });
 };
 const silentBar: SongNote[] = Array.from({ length: 4 }, () => ({ hole: '', beats: 1 }));
@@ -84,16 +95,20 @@ export const SONGS: Song[] = [
     bar('-5 -5 5 5', 'cla- ra, man- sa,'), bar('-4 -4 4:2', 'que con- duz.'),
   ] },
   // Frase final do verso, sem as duas notas de entrada
-  { id: 's4', title: 'Oh! Susanna (Stephen Foster)', bars: [
+  { id: 's4', title: 'Oh! Susanna (Stephen Foster)', level: 2, trains: 'notas pontuadas', bars: [
     bar('5 6 6:1.5 -6:0.5', 'Vou sa- in- do'), bar('6 5 4:1.5 -4:0.5', 'pe- la_es- tra- da,'),
     bar('5 5 -4 -4', 'com a gai- ta_na'), bar('4:4', 'mão.'),
   ] },
 ];
 
-export const songHoles = (s: Song): string[] => s.bars.flat().map((n) => n.hole);
+export const songHoles = (s: Song): string[] => s.bars.flat().map((n) => n.hole).filter(Boolean);
 
 export type CourseItem =
-  | { kind: 'lesson'; id: string; label: string; seq: string[]; lesson: Lesson }
+  | { kind: 'lesson'; id: string; label: string; seq: string[]; lesson: Lesson; text?: string }
+  /** Ritmo: só "No tempo", com conferência rígida. */
+  | { kind: 'rhythm'; id: string; label: string; seq: string[]; text: string; bars: SongNote[][] }
+  /** Som, expressão, ouvido e criação; `backing`: acordes para tocar por cima. */
+  | { kind: 'skill'; id: string; label: string; seq: string[]; text: string; make: () => SkillSession; backing?: number[][] }
   | { kind: 'theory'; id: string; label: string; seq: string[]; theory: Theory }
   | { kind: 'song'; id: string; label: string; seq: string[]; song: Song }
   | {
@@ -132,11 +147,18 @@ export function collapseRepeats(seq: string[]): { seq: string[]; index: number[]
   return { seq: out, index };
 }
 
-export const COUNT_IN = 4;
 export const BEATS_PER_BAR = 4;
+type Timed = Pick<Song, 'bars' | 'meter'>;
+
+/** Contagem antes da música: um compasso, mais o que falta no compasso incompleto do início. */
+export function countInOf(s: Timed): number {
+  const meter = s.meter ?? BEATS_PER_BAR;
+  const first = s.bars[0].reduce((a, n) => a + n.beats, 0);
+  return s.bars.length > 1 && first < meter ? 2 * meter - first : meter;
+}
 
 export interface SongPosition {
-  /** Batida do compasso, 1 a 4. */
+  /** Batida do compasso, a partir de 1. */
   beat: number;
   /** Ainda na contagem inicial. */
   counting: boolean;
@@ -145,8 +167,8 @@ export interface SongPosition {
 }
 
 /** Onde a canção está `beats` batidas após o início (a contagem vem antes), ou null se acabou. */
-export function positionAt(song: Pick<Song, 'bars'>, beats: number, countIn = COUNT_IN): SongPosition | null {
-  const beat = (Math.floor(beats) % BEATS_PER_BAR) + 1;
+export function positionAt(song: Timed, beats: number, countIn = countInOf(song)): SongPosition | null {
+  const beat = (Math.floor(beats) % (song.meter ?? BEATS_PER_BAR)) + 1;
   if (beats < countIn) return { beat, counting: true, note: 0 };
   let end = countIn;
   const notes = song.bars.flat();

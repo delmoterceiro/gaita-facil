@@ -2,7 +2,7 @@
 import { getAudioContext } from './context';
 import { midiToFreq } from '../detection/pitch';
 import { HOLE_TO_MIDI } from '../harmonica/harmonica';
-import { BEATS_PER_BAR, COUNT_IN, positionAt, type Song, type SongPosition } from '../lessons/course';
+import { BEATS_PER_BAR, countInOf, positionAt, type Song, type SongPosition } from '../lessons/course';
 
 export class SongPlayer {
   private raf = 0;
@@ -14,14 +14,14 @@ export class SongPlayer {
   }
 
   /** `onPos` recebe também as batidas desde a primeira nota (negativo durante a contagem). */
-  play(song: Pick<Song, 'bars'>, bpm: number, opt: { melody: boolean; click: boolean; countIn: boolean }, onPos: (p: SongPosition, beats: number) => void, onEnd: (ended: boolean) => void): void {
+  play(song: Pick<Song, 'bars' | 'meter'>, bpm: number, opt: { melody: boolean; click: boolean; countIn: boolean }, onPos: (p: SongPosition, beats: number) => void, onEnd: (ended: boolean) => void): void {
     this.stop();
     this.onEnd = onEnd;
     const ac = getAudioContext();
     const spb = 60 / bpm;
     const t0 = ac.currentTime + 0.15;
     const notes = song.bars.flat();
-    const countIn = opt.countIn ? COUNT_IN : 0;
+    const countIn = opt.countIn ? countInOf(song) : 0;
     const total = countIn + notes.reduce((a, n) => a + n.beats, 0);
     if (opt.melody) {
       let at = countIn;
@@ -30,7 +30,7 @@ export class SongPlayer {
         at += n.beats;
       }
     }
-    if (opt.click) for (let b = 0; b < total; b++) this.note(ac, 'square', b % BEATS_PER_BAR ? 900 : 1300, t0 + b * spb, 0.05, 0.08);
+    if (opt.click) for (let b = 0; b < total; b++) this.note(ac, 'square', b % (song.meter ?? BEATS_PER_BAR) ? 900 : 1300, t0 + b * spb, 0.05, 0.08);
     const tick = (): void => {
       const beats = Math.max(0, (ac.currentTime - t0) / spb);
       const p = positionAt(song, beats, countIn);

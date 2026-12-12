@@ -41,6 +41,7 @@
 
 <section class="wrap ltop hide" id="ltop">
   <div class="picks">
+    <label id="lmodbox"><span>Módulo</span><select id="lmod"></select></label>
     <label id="msongbox" class="hide"><span>Música</span><select id="msong"></select></label>
     <label><span id="lselname">Lição</span><select id="lsel"></select></label>
   </div>
@@ -84,7 +85,7 @@
     <div class="row" id="draw"></div>
   </div>
   <div class="legend"><span>Cima: sopre</span><span>Baixo: aspire (–)</span></div>
-  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button></div>
+  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button><button class="hide" id="lreturn">Voltar à música</button></div>
   <p class="msg" id="msg"></p>
 </section>
 
@@ -101,9 +102,11 @@
     <div class="hide" id="songctl">
       <div class="ctl">
         <label>Velocidade <select id="bpm"><option value="45">45</option><option value="60" selected>60</option><option value="75">75</option><option value="90">90</option></select></label>
+        <label id="levelbox">Nível <select id="level"></select></label>
         <label class="check"><input type="checkbox" id="click"> Batida de fundo (use fone)</label>
       </div>
-      <p class="tip">Em "No tempo", a pauta anda sozinha: depois da contagem, toque cada nota quando ela chegar à linha. Com o microfone ligado, o app confere: ✓ acertou, ✗ errou ou não tocou. É opcional: para avançar, basta "Aprender". Fones sem fio podem atrasar a batida.</p>
+      <p class="tip" id="strains"></p>
+      <p class="tip">Em "No tempo", a pauta anda sozinha: depois da contagem, toque cada nota quando ela chegar à linha. Com o microfone ligado, o app confere: ✓ acertou, ✗ errou ou não tocou. Nas canções é opcional: para avançar, basta "Aprender". Quanto maior o nível, menor a folga no tempo. Fones sem fio podem atrasar a batida.</p>
     </div>
     <div class="report" id="r-lic"></div>
   </section>
@@ -134,6 +137,9 @@
   <p class="tip">Generosa aceita notas menos afinadas.</p>
   <span class="file"><button tabindex="-1" aria-hidden="true">Gravar ou enviar áudio</button><input id="file" type="file" accept="audio/*" capture aria-label="Gravar ou enviar áudio"></span>
   <p class="tip">O app confere a gravação na aba aberta.</p>
+  <button id="lagbtn">Medir atraso do microfone</button>
+  <p class="tip" id="lagmsg" aria-live="polite">Deixa o "No tempo" mais justo neste aparelho. Fique em silêncio, sem fone, com o volume alto.</p>
+  <button id="install" class="hide">Instalar no celular</button>
   <button id="cfgguide">Ver os primeiros passos</button>
   <button class="main" id="cfgclose">Fechar</button>
 </dialog>

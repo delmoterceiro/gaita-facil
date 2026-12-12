@@ -8,6 +8,8 @@ export interface ExampleNote {
   /** 0 a 1 (padrão 0,3). */
   vol?: number;
   wave?: OscillatorType;
+  /** Acorde de fundo, no lugar da nota. */
+  chord?: number[];
 }
 
 export interface Example {

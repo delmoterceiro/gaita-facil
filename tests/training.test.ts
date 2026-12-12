@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Coach, STUCK_MS } from '../src/lessons/coach';
+import { HOLE_TO_MIDI } from '../src/harmonica/harmonica';
 import { songHoles } from '../src/lessons/course';
 import { TRAINING_SONGS, buildTraining, hardPassages, passageDifficulty, stageOf } from '../src/lessons/training';
 
@@ -10,12 +11,26 @@ describe('Treino de músicas', () => {
     expect(stages).toEqual([...stages].sort());
     expect(stages[0]).toBe(1);
     expect(t.at(-1)).toMatchObject({ kind: 'song', seq: songHoles(s) });
-    expect(t.length).toBeLessThanOrEqual(15);
+    expect(t.length).toBeLessThanOrEqual(16);
     expect(new Set(t.map((c) => c.id)).size).toBe(t.length);
     expect(new Set(t.map((c) => c.seq.join(' '))).size).toBe(t.length); // nada repetido
     expect(new Set(t[0].seq)).toEqual(new Set(songHoles(s)));
-    for (const b of s.bars) expect(b.reduce((a, n) => a + n.beats, 0)).toBe(4);
-    for (const n of s.bars.flat()) expect(n.syllable).toBeTruthy();
+    const meter = s.meter ?? 4;
+    const sums = s.bars.map((b) => b.reduce((a, n) => a + n.beats, 0));
+    expect(sums[0]).toBeLessThanOrEqual(meter); // pode começar antes do tempo 1
+    for (const x of sums.slice(1, -1)) expect(x).toBe(meter);
+    // o último compasso completa o primeiro, ou é inteiro
+    expect([meter, meter - sums[0]]).toContain(sums.at(-1));
+    const notes = s.bars.flat().filter((n) => n.hole);
+    expect([0, notes.length]).toContain(notes.filter((n) => n.syllable).length); // letra inteira ou nenhuma
+  });
+
+  it('a dificuldade indicada bate com os furos usados', () => {
+    for (const s of TRAINING_SONGS) {
+      const basic = songHoles(s).every((h) => Math.abs(Number(h)) >= 4 && Math.abs(Number(h)) <= 7);
+      expect((s.level ?? 1) < 3, s.title).toBe(basic);
+      for (const h of songHoles(s)) expect(HOLE_TO_MIDI[h], `${s.title} ${h}`).toBeTruthy();
+    }
   });
 
   it('toda passagem treinada aparece mesmo na música', () => {

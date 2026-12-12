@@ -74,6 +74,6 @@ describe('Progresso salvo', () => {
   it('aguenta dados corrompidos', () => {
     const st = memoryStorage();
     st.setItem('gaitavoz-v1', '{quebrado');
-    expect(loadProgress(st)).toEqual({ best: {}, hits: {}, at: {} });
+    expect(loadProgress(st)).toEqual({ best: {}, hits: {}, at: {}, runs: {}, level: {} });
   });
 });

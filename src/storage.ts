@@ -1,5 +1,7 @@
 // Progresso salvo no aparelho (localStorage), sem login.
 
+import type { Run } from './lessons/advice';
+
 const KEY = 'gaitavoz-v1';
 
 export interface Progress {
@@ -18,6 +20,13 @@ export interface Progress {
   at: Record<string, string>;
   /** Já passou pelos primeiros passos. */
   guide?: boolean;
+  /** Módulo aberto na aba Lições. */
+  module?: string;
+  /** Últimas execuções "No tempo" e nível escolhido, por música. */
+  runs: Record<string, Run[]>;
+  level: Record<string, number>;
+  /** Atraso do microfone medido neste aparelho (s). */
+  lag?: number;
 }
 
 /** Só quem nunca usou o app vê o tutorial sozinho; chamar antes de gravar qualquer coisa. */
@@ -33,7 +42,7 @@ export function loadProgress(storage: Storage | undefined = globalThis.localStor
   } catch {
     /* dados corrompidos: começa do zero */
   }
-  return { ...p, best: p.best || {}, hits: p.hits || {}, at: p.at || {} };
+  return { ...p, best: p.best || {}, hits: p.hits || {}, at: p.at || {}, runs: p.runs || {}, level: p.level || {} };
 }
 
 export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): void {

@@ -12,6 +12,12 @@ const WIDE_SCALE = 1.4;
 /** Tela larga e baixa (tablet deitado): cresce menos, para a gaita caber. */
 const LOW_HEIGHT = 820;
 const LOW_SCALE = 1.15;
+/** Em tela baixa, a pauta ocupa no máximo esta parte da altura. */
+const LOW_SHARE = { wide: 0.27, narrow: 0.23 };
+/** Degrau da linha do meio: onde fica a nota escondida. */
+const MIDDLE = 4;
+/** Com mais degraus que isto, eles encolhem para a pauta caber na tela. */
+const TIGHT = { steps: 14, half: 8 };
 
 export interface Staff {
   /** Troca a sequência (não faz nada se for a mesma). */
@@ -27,9 +33,10 @@ export interface Staff {
 }
 
 /** `half`: distância entre uma linha e o espaço seguinte; `top`/`low`: degraus que precisam caber. */
-export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = {}): Staff {
-  const base = TOP + top * half;
-  const height = base - low * half + 14;
+export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 0 }): Staff {
+  let { half, top, low } = normal;
+  let base = 0;
+  let height = 0;
   const y = (step: number): number => base - step * half;
   const ledgers = (step: number, x: number): string => {
     let h = '';
@@ -37,9 +44,15 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
     for (let s = -2; s >= step; s -= 2) h += `<path d="M${x - 21} ${y(s)}h42"/>`;
     return h && `<g class="ln">${h}</g>`;
   };
-  const lines = [0, 2, 4, 6, 8].map((s) => y(s));
 
-  el.innerHTML =
+  /** Desenha a pauta vazia; refeita só quando muda a região. */
+  function build(range: typeof normal, lowest = Infinity): void {
+    ({ half, top, low } = range);
+    base = TOP + top * half;
+    // abaixo da nota mais grave ainda vem o nome dela
+    height = Math.max(base + 14 - normal.low * half, base - lowest * half + 42);
+    const lines = [0, 2, 4, 6, 8].map((s) => y(s));
+    el.innerHTML =
     `<svg height="${height}" aria-hidden="true"><g class="zoom">` +
     `<g class="ln">${lines.map((v) => `<path d="M0 ${v}H3000"/>`).join('')}</g>` +
     '<path class="now"/><g class="track"></g>' +
@@ -47,12 +60,20 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
     `<g class="ln">${lines.map((v) => `<path d="M0 ${v}H${CLEF_W}"/>`).join('')}</g>` +
     `<text class="clef" x="4" y="${y(0.2)}" font-size="${half * 8}">𝄞</text>` +
     `<g class="ear"><g class="earled ln"></g><circle r="15"/><text y="5"></text></g></g></svg>`;
+    svg = q<SVGSVGElement>('svg');
+    zoom = q<SVGGElement>('.zoom');
+    track = q<SVGGElement>('.track');
+    ear = q<SVGGElement>('.ear');
+    now = q<SVGPathElement>('.now');
+  }
   const q = <T extends Element>(s: string): T => el.querySelector<T>(s)!;
-  const svg = q<SVGSVGElement>('svg');
-  const zoom = q<SVGGElement>('.zoom');
-  const track = q<SVGGElement>('.track');
-  const ear = q<SVGGElement>('.ear');
-  const now = q<SVGPathElement>('.now');
+  let svg: SVGSVGElement;
+  let zoom: SVGGElement;
+  let track: SVGGElement;
+  let ear: SVGGElement;
+  let now: SVGPathElement;
+  let shape = '';
+  build(normal);
 
   let notes: PlacedNote[] = [];
   let key = '';
@@ -68,7 +89,9 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
   function fit(): void {
     const w = el.clientWidth;
     if (!w) return;
-    const k = w < WIDE ? 1 : window.innerHeight < LOW_HEIGHT ? LOW_SCALE : WIDE_SCALE;
+    const isLow = window.innerHeight < LOW_HEIGHT;
+    let k = w < WIDE ? 1 : isLow ? LOW_SCALE : WIDE_SCALE;
+    if (isLow) k = Math.min(k, (window.innerHeight * (w < WIDE ? LOW_SHARE.narrow : LOW_SHARE.wide)) / height);
     svg.setAttribute('height', String(height * k));
     zoom.setAttribute('transform', `scale(${k})`);
     anchor = CLEF_W + (w / k - CLEF_W) * 0.24;
@@ -80,21 +103,31 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
   function draw(n: PlacedNote, i: number): string {
     const barline = n.barStart ? `<g class="ln"><path d="M${n.x - 20} ${y(8)}V${y(0)}"/></g>` : '';
     if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">pausa</text></g>`;
+    if (n.chord) return barline + drawChord(n, n.chord, i);
     const midi = HOLE_TO_MIDI[n.hole];
-    const step = staffStep(midi);
+    const step = n.secret ? MIDDLE : staffStep(midi);
     const v = y(step);
-    const word = escapeHtml(n.syllable ?? noteName(midi));
+    const word = n.secret ? '' : escapeHtml(n.syllable ?? noteName(midi));
     const lw = Math.min(n.w, 40) - 2;
     return (
       barline + ledgers(step, n.x) +
-      `<g class="n ${n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">` +
+      `<g class="n ${n.secret ? 'secret' : n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">` +
       `<rect class="len" x="${n.x}" y="${v - 4}" width="${n.w - 10}" height="8" rx="4"/>` +
       `<circle class="ring" cx="${n.x}" cy="${v}" r="20"/><circle cx="${n.x}" cy="${v}" r="15"/>` +
-      `<text x="${n.x}" y="${v + 5}">${n.hole}</text>` +
-      `<rect class="lab" x="${n.x - lw / 2}" y="${v + 21}" width="${lw}" height="19" rx="4"/>` +
-      `<text class="syl" x="${n.x}" y="${v + 35}">${word}</text>` +
+      `<text x="${n.x}" y="${v + 5}">${n.secret ? '?' : n.hole}</text>` +
+      (word && `<rect class="lab" x="${n.x - lw / 2}" y="${v + 21}" width="${lw}" height="19" rx="4"/>` +
+      `<text class="syl" x="${n.x}" y="${v + 35}">${word}</text>`) +
       `<text class="mk" x="${n.x + 15}" y="${v - 8}"></text></g>`
     );
+  }
+
+  /** Notas empilhadas: círculos menores, para não se cobrirem. */
+  function drawChord(n: PlacedNote, holes: string[], i: number): string {
+    const one = (h: string): string => {
+      const v = y(staffStep(HOLE_TO_MIDI[h]));
+      return `<circle cx="${n.x}" cy="${v}" r="${half}"/><text class="small" x="${n.x}" y="${v + 4}">${h}</text>`;
+    };
+    return `<g class="n ${n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">${holes.map(one).join('')}</g>`;
   }
 
   return {
@@ -103,6 +136,17 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
       if (k === key) return;
       key = k;
       notes = placeNotes(bars);
+      const steps = notes.filter((n) => n.hole).map((n) => staffStep(HOLE_TO_MIDI[n.hole]));
+      const hi = Math.max(normal.top, ...steps);
+      const lo = Math.min(normal.low, ...steps);
+      const lowest = Math.min(...steps);
+      const range = { half: hi - lo > TIGHT.steps ? TIGHT.half : normal.half, top: hi, low: lo };
+      const next = [range.half, hi, Math.min(lowest, 4)].join();
+      if (next !== shape) {
+        shape = next;
+        build(range, lowest);
+        fit();
+      }
       track.innerHTML = notes.map(draw).join('');
     },
     at(step, playing) {
@@ -113,7 +157,7 @@ export function createStaff(el: HTMLElement, { half = 11, top = 12, low = 0 } = 
         g.classList.toggle('cur', i === step);
       });
       // ao tocar, quem move é o relógio do áudio
-      if (!playing && notes.length) move(notes[Math.min(step, notes.length - 1)].x, true);
+      if (!playing && notes.length) move(notes[Math.max(0, Math.min(step, notes.length - 1))].x, true);
     },
     scroll(beats) {
       move(xAt(notes, beats), false);
