@@ -11,10 +11,10 @@ import { merge, stable, type Shared } from './merge';
 
 // Estes valores são públicos por natureza; quem protege os dados são as regras em firestore.rules.
 const app = initializeApp({
-  projectId: 'estudo-musical-app',
-  appId: '1:875918117773:web:dbcee251ca5cc02de0cbc4',
-  apiKey: 'AIzaSyB7l_jqviaLkQY_2797-EliBuHUAUSQP3U',
-  authDomain: 'estudo-musical-app.firebaseapp.com',
+  projectId: 'meu-estudo-musical',
+  appId: '1:929652862461:web:0c9f21e96565d528487d94',
+  apiKey: 'AIzaSyBHdha0y1VlS_LgXzsunhwOTs3H31OfYwk',
+  authDomain: 'meu-estudo-musical.firebaseapp.com',
 });
 const auth = initializeAuth(app, { persistence: indexedDBLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver });
 const db = getFirestore(app);
