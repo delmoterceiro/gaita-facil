@@ -35,6 +35,8 @@ export interface Progress {
   songs?: MySong[];
   /** Cifras coladas pelo usuário; só existem neste aparelho. */
   sheets?: Sheet[];
+  /** Acordes que o usuário já sabe montar. */
+  known?: Record<string, boolean>;
   /** Margem de afinação, em cents. */
   tol?: number;
 }

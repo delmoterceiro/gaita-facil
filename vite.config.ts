@@ -2,8 +2,8 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// No GitHub Pages o app fica em /gaita-facil/
-const base = process.env.BASE_PATH ?? '/gaita-facil/';
+// Na Vercel o app fica na raiz; no GitHub Pages, em /gaita-facil/
+const base = process.env.BASE_PATH ?? (process.env.VERCEL ? '/' : '/gaita-facil/');
 
 export default defineConfig({
   base,

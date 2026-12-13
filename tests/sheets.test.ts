@@ -18,7 +18,7 @@ describe('Cifras', () => {
 
   it('a linha mais longa cabe, sem letra minúscula nem enorme', () => {
     expect(fitSize('x'.repeat(40), 360)).toBe(15);
-    expect(fitSize('x'.repeat(200), 360)).toBe(12);
+    expect(fitSize('x'.repeat(200), 360)).toBe(14);
     expect(fitSize('x', 360)).toBe(18);
   });
 

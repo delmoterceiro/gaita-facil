@@ -4,7 +4,7 @@ import type { Progress } from './storage';
 const MARK = 'estudo-musical';
 /** Lista e tipo de cada campo que pode vir na cópia; o resto é ignorado. */
 const SHAPE: Record<keyof Progress, 'object' | 'array' | 'string' | 'number' | 'boolean'> = {
-  best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object',
+  best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object', known: 'object',
   songs: 'array', sheets: 'array',
   last: 'string', song: 'string', theory: 'string', inst: 'string', module: 'string',
   sessions: 'number', tol: 'number', lag: 'number', guide: 'boolean',

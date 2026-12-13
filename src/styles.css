@@ -265,7 +265,20 @@ dialog .tip{margin:6px 0 18px}
 
 /* Cifras */
 .slist{list-style:none;margin:8px 0;padding:0;max-width:68ch}
-.slist button{width:100%;min-height:52px;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
+.slist h3{margin:16px 0 8px}
+.slist small,.slist i{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}
+.slist i.ok{color:var(--ok);font-weight:600}
+.smsg:empty{display:none}
+#s-find{font:inherit;width:100%;max-width:68ch;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px 12px;margin-bottom:8px}
+#s-known{max-width:68ch}
+#s-known summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+#s-known summary::before{content:'▸'}
+#s-known[open] summary::before{content:'▾'}
+:is(#s-knownbtns,.shead) button{min-width:48px}
+:is(#s-knownbtns,.shead) [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.shead{font:15px/1.4 Inter,sans-serif;white-space:normal;padding:0 4px 8px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.shead p{margin:4px 0 8px}
+.slist button{width:100%;min-height:52px;padding-block:10px;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
 #sheet{padding:16px 16px 12px;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg)}
 #sheet[open]{display:flex;flex-direction:column}
 #sheet h2{margin-bottom:8px;padding-top:env(safe-area-inset-top);overflow-wrap:anywhere}

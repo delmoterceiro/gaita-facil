@@ -89,9 +89,14 @@
 </section>
 
 <section class="wrap cifras hide" id="p-cif">
-  <p class="read">Cole aqui as cifras da sua apostila ou do site em que você confia. Na hora de tocar, a cifra anda sozinha na tela.</p>
-  <div class="ctl"><button class="main" id="s-new">Nova cifra</button></div>
-  <p id="s-empty">Nenhuma cifra ainda.</p>
+  <p class="read" id="s-empty">Cole aqui as cifras da sua apostila ou do site em que você confia, ou abra uma lista pronta. Na hora de tocar, a cifra anda sozinha na tela.</p>
+  <div class="ctl"><button class="main" id="s-new">Nova cifra</button><span class="file"><button tabindex="-1" aria-hidden="true">Abrir lista</button><input id="s-file" type="file" accept=".txt,.json,text/plain,application/json" aria-label="Abrir lista de cifras"></span></div>
+  <p class="smsg" id="s-info" aria-live="polite"></p>
+  <div id="s-filter" class="hide">
+    <input id="s-find" type="search" placeholder="Música, artista ou acorde" aria-label="Procurar música, artista ou acorde" autocomplete="off">
+    <div class="ctl"><label>Grau <select id="s-grade"><option value="">Todos</option><option value="0">Fácil</option><option value="1">Médio</option><option value="2">Difícil</option></select></label><label class="check"><input type="checkbox" id="s-can"> Só as que já consigo</label></div>
+    <details id="s-known"><summary></summary><p class="tip">Marque os que você já monta sem olhar. As lições concluídas marcam sozinhas.</p><div class="ctl" id="s-knownbtns"></div></details>
+  </div>
   <ul class="slist" id="s-list"></ul>
   <p class="tip">As cifras ficam só neste aparelho e ninguém mais as vê. Para não perdê-las, faça uma cópia em Ajustes.</p>
 </section>

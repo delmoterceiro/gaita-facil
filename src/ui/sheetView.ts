@@ -1,10 +1,20 @@
 // Aba Cifras: colar, guardar no aparelho e tocar com a cifra andando na tela.
-import { SIZES, SPEEDS, cleanSheet, fitSize, isChordLine, putSheet, removeSheet, type Sheet } from '../guitar/sheets';
+import { CHORD } from '../guitar/chords';
+import { GUITAR_LESSONS } from '../guitar/lessons';
+import { SIZES, SPEEDS, addSheets, cleanSheet, fitSize, isChordLine, putSheet, readSheets, removeSheet, wrapSheet, type Sheet } from '../guitar/sheets';
+import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, setLabel } from './dom';
+import { chordDiagram } from './guitarArt';
 
 /** Pontos da tela por segundo, por nível de velocidade. */
 const PX_PER_SECOND = 5;
+/** Largura da letra, em relação à altura. */
+const LETTER = 0.6;
+/** Acordes que sempre aparecem em "Acordes que já sei"; os outros entram quando alguma cifra usa. */
+const BASIC = ['Em', 'E', 'A', 'D', 'G', 'C', 'Am', 'Dm', 'B7', 'E7', 'A7', 'D7', 'G7', 'C7', 'Am7', 'Em7', 'F7M', 'F', 'Bm', 'F#m'];
+
+const plain = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export interface SheetView {
   show(on: boolean): void;
@@ -34,11 +44,82 @@ export function createSheetView(progress: Progress): SheetView {
     if (!box.open) box.showModal();
   };
 
-  function renderList(): void {
-    const list = [...(progress.sheets ?? [])].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-    $('s-empty').classList.toggle('hide', list.length > 0);
-    $('s-list').innerHTML = list.map((s) => `<li><button data-id="${s.id}"><b>${escapeHtml(s.title)}</b></button></li>`).join('');
+  // ----- lista -----
+  const infos = new Map<string, { text: string; info: SongInfo }>();
+  const infoOf = (s: Sheet): SongInfo => {
+    let x = infos.get(s.id);
+    if (x?.text !== s.text) infos.set(s.id, (x = { text: s.text, info: songInfo(s.text) }));
+    return x.info;
+  };
+  const known = (progress.known ??= {});
+  /** Lição de acorde concluída: o aluno já sabe montar. O que ele desmarcou à mão não volta. */
+  function learn(): void {
+    for (const l of GUITAR_LESSONS) {
+      if (l.kind !== 'notes' || !l.chords || (progress.hits[l.id] || 0) < l.times) continue;
+      for (const c of l.chords) if (CHORD[c]) known[readChord(c)?.name ?? c] ??= true;
+    }
   }
+  function renderKnown(): void {
+    const uses = new Map<string, number>();
+    for (const s of progress.sheets ?? []) for (const c of infoOf(s).chords) if (c.level !== 'hard') uses.set(c.name, (uses.get(c.name) ?? 0) + 1);
+    // os mais usados nas suas cifras vêm antes
+    const names = [...BASIC, ...[...uses.keys()].filter((c) => !BASIC.includes(c)).sort((a, b) => uses.get(b)! - uses.get(a)!)];
+    $('s-knownbtns').innerHTML = names.map((c) => `<button data-chord="${escapeHtml(c)}" aria-pressed="${!!known[c]}">${escapeHtml(c)}</button>`).join('');
+    countKnown();
+  }
+  function countKnown(): void {
+    $('s-known').querySelector('summary')!.textContent = `Acordes que já sei (${Object.values(known).filter(Boolean).length})`;
+  }
+  function renderList(): void {
+    const all = progress.sheets ?? [];
+    $('s-empty').classList.toggle('hide', all.length > 0);
+    $('s-filter').classList.toggle('hide', !all.length);
+    const find = plain($<HTMLInputElement>('s-find').value.trim());
+    const grade = $<HTMLSelectElement>('s-grade').value;
+    const can = $<HTMLInputElement>('s-can').checked;
+    const list = all
+      .map((s) => ({ s, info: infoOf(s) }))
+      .filter(({ s, info }) => (!grade || info.grade === Number(grade)) && (!can || (info.chords.length > 0 && !missing(info, known).length))
+        && (!find || plain(s.title + ' ' + (s.artist ?? '')).includes(find) || info.chords.some((c) => plain(c.name) === find)))
+      .sort((a, b) => a.s.title.localeCompare(b.s.title, 'pt-BR'));
+    $('s-list').innerHTML = GRADES.map((g, i) => {
+      const part = list.filter((x) => x.info.grade === i);
+      return part.length && `<li><h3>${g} (${part.length})</h3></li>` + part.map(({ s, info }) => {
+        const miss = missing(info, known);
+        const state = !info.chords.length ? '' : !miss.length ? '<i class="ok">Você já consegue</i>' : `<i>Falta: ${escapeHtml(miss.slice(0, 4).join(', '))}${miss.length > 4 ? ` e mais ${miss.length - 4}` : ''}</i>`;
+        return `<li><button data-id="${s.id}"><b>${escapeHtml(s.title)}</b>${s.artist ? `<small>${escapeHtml(s.artist)}</small>` : ''}${state}</button></li>`;
+      }).join('');
+    }).filter(Boolean).join('') || (all.length ? '<li><p>Nenhuma música com esse filtro.</p></li>' : '');
+  }
+  $('s-find').oninput = $('s-grade').onchange = $('s-can').onchange = renderList;
+  $('s-knownbtns').onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-chord]');
+    if (!b) return;
+    const c = b.dataset.chord!;
+    known[c] = !known[c];
+    b.setAttribute('aria-pressed', String(known[c]));
+    saveProgress(progress);
+    countKnown();
+    renderList();
+  };
+  $<HTMLInputElement>('s-file').onchange = async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const list = readSheets(await file.text().catch(() => ''));
+    const tell = (t: string): void => void ($('s-info').textContent = t);
+    if (!list) return tell('Este arquivo não é uma lista de cifras do Estudo Musical.');
+    const old = progress.sheets?.slice();
+    const n = addSheets(progress, list);
+    if (!saveProgress(progress)) {
+      progress.sheets = old;
+      return tell('O aparelho não deixou salvar. Libere espaço e tente de novo.');
+    }
+    tell(n ? `${n} cifras novas. Marque os acordes que já sabe para ver o que dá para tocar.` : 'Você já tem todas as cifras desta lista.');
+    renderKnown();
+    renderList();
+  };
 
   // ----- escrever -----
   const state = (): string => JSON.stringify([title.value, text.value]);
@@ -87,6 +168,7 @@ export function createSheetView(progress: Progress): SheetView {
       progress.sheets = old;
       return say('O aparelho não deixou salvar. Libere espaço e tente de novo.', true);
     }
+    renderKnown();
     renderList();
     read(s);
   };
@@ -106,14 +188,31 @@ export function createSheetView(progress: Progress): SheetView {
   function read(s: Sheet): void {
     cur = s;
     go('read');
-    page.innerHTML = s.text.split('\n').map((l) => `<div${isChordLine(l) ? ' class="chords"' : ''}>${escapeHtml(l) || '&nbsp;'}</div>`).join('');
-    page.scrollTop = page.scrollLeft = 0;
+    const { chords, grade } = infoOf(s);
+    page.innerHTML = `<div class="shead"><p>${s.artist ? escapeHtml(s.artist) + ' · ' : ''}${GRADES[grade]}</p>${chords.length ? '<p>Toque num acorde para ver como montar.</p>' : ''}<div class="ctl">${chords.map((c) => `<button type="button" data-chord="${escapeHtml(c.name)}" aria-pressed="false">${escapeHtml(c.name)}</button>`).join('')}</div><div class="board" id="s-shape" aria-live="polite"></div></div><div id="s-lines"></div>`;
     resize();
+    page.scrollTop = page.scrollLeft = 0;
     showSpeed();
   }
+  page.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-chord]');
+    if (!b) return;
+    const open = b.getAttribute('aria-pressed') === 'true';
+    page.querySelectorAll('[data-chord]').forEach((x) => x.setAttribute('aria-pressed', String(x === b && !open)));
+    const c = infoOf(cur!).chords.find((x) => x.name === b.dataset.chord)!;
+    const note = c.instead ? `<p>Mais simples: toque ${escapeHtml(c.instead)} no lugar de ${escapeHtml(c.name)}.</p>` : '';
+    $('s-shape').innerHTML = open ? '' : c.shape ? note + chordDiagram(c.shape) : `<p>O app ainda não tem o desenho do ${escapeHtml(c.name)}.</p>`;
+  };
+  addEventListener('resize', () => {
+    if (box.open && box.dataset.screen === 'read') resize();
+  });
   const size = (): number => cur!.size ?? fitSize(cur!.text, page.clientWidth - 8);
   function resize(): void {
-    page.style.fontSize = size() + 'px';
+    const px = size();
+    const lines = $('s-lines');
+    lines.style.fontSize = px + 'px';
+    const cols = Math.floor((page.clientWidth - 10) / (px * LETTER));
+    lines.innerHTML = wrapSheet(cur!.text, cols).map((l) => `<div${isChordLine(l) ? ' class="chords"' : ''}>${escapeHtml(l) || '&nbsp;'}</div>`).join('');
   }
   function showSpeed(): void {
     $('s-speed').textContent = `Velocidade ${cur!.speed}`;
@@ -185,7 +284,10 @@ export function createSheetView(progress: Progress): SheetView {
       return box.open;
     },
     show(on) {
-      if (on) renderList();
+      if (!on) return;
+      learn();
+      renderKnown();
+      renderList();
     },
   };
 }
