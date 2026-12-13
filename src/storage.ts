@@ -1,6 +1,7 @@
 // Progresso salvo no aparelho (localStorage), sem login.
 
 import type { Run } from './lessons/advice';
+import type { MySong } from './lessons/mySongs';
 
 const KEY = 'gaitavoz-v1';
 
@@ -27,6 +28,8 @@ export interface Progress {
   level: Record<string, number>;
   /** Atraso do microfone medido neste aparelho (s). */
   lag?: number;
+  /** Canções escritas pelo usuário; só existem neste aparelho. */
+  songs?: MySong[];
 }
 
 /** Só quem nunca usou o app vê o tutorial sozinho; chamar antes de gravar qualquer coisa. */
@@ -45,11 +48,13 @@ export function loadProgress(storage: Storage | undefined = globalThis.localStor
   return { ...p, best: p.best || {}, hits: p.hits || {}, at: p.at || {}, runs: p.runs || {}, level: p.level || {} };
 }
 
-export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): void {
+/** false: armazenamento cheio ou bloqueado. */
+export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
   try {
     storage?.setItem(KEY, JSON.stringify(p));
+    return !!storage;
   } catch {
-    /* armazenamento cheio ou bloqueado */
+    return false;
   }
 }
 

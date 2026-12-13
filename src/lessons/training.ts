@@ -92,7 +92,8 @@ export function buildTraining(song: Song): CourseItem[] {
   /** Só acrescenta trechos com notas ainda não treinadas. */
   const fresh = (bars: SongNote[][]): boolean => {
     const key = holes(bars.flat()).join(' ');
-    if (used.has(key)) return false;
+    // trecho só de pausas não tem o que conferir
+    if (!key || used.has(key)) return false;
     used.add(key);
     return true;
   };

@@ -6,6 +6,7 @@ import { HITS_TO_PASS, collapseRepeats, type CourseItem, type PracticeStep, type
 import { MODULES } from '../lessons/modules';
 import { addRun, advise, type Advice } from '../lessons/advice';
 import type { SkillSession } from '../lessons/skills';
+import { mySongs, putSong, removeSong } from '../lessons/mySongs';
 import { TRAINING_SONGS, buildTraining, stageOf } from '../lessons/training';
 import { diagnose, hintText, HintFilter } from '../lessons/feedback';
 import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/lessons';
@@ -21,6 +22,7 @@ import { noteChip } from './chips';
 import { $, escapeHtml, setLabel } from './dom';
 import { highlightHarp, type Target } from './harp';
 import { createStaff } from './staff';
+import { createSongEditor } from './songEditor';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
@@ -38,8 +40,9 @@ const INTRO: Record<CourseItem['kind'], string> = {
 const RHYTHM_PASS = 0.8;
 /** Canções do curso que são trecho de uma música do treino. */
 const TRAIN_AS: Record<string, string> = { s3: 'brilha' };
-const trainable = (id: string): Song | undefined => TRAINING_SONGS.find((s) => s.id === (TRAIN_AS[id] ?? id));
 const isModule = (t: string): boolean => MODULES.some((m) => m.id === t);
+/** Opção da lista que abre a janela de escrever. */
+const NEW_SONG = '+';
 const SONG_LEVELS = ['Fáceis (furos 4 a 7)', 'Médias (furos 4 a 7)', 'Gaita inteira'];
 const CUE_PLAY = 'Toque quando a nota chegar à linha.';
 const CUE_MIC = 'Ligue o microfone para conferir as notas.';
@@ -72,6 +75,10 @@ export function createLessonView(
   const staff = createStaff($('staff'));
   /** Sons dos exercícios de ouvido e acordes de acompanhamento. */
   const ear = new ExamplePlayer();
+  /** Músicas do app e as escritas pelo usuário. */
+  let songs: Song[] = [];
+  const trainable = (id: string): Song | undefined => songs.find((s) => s.id === (TRAIN_AS[id] ?? id));
+  const isMine = (id: string): boolean => !!progress.songs?.some((s) => s.id === id);
   const helpByItem = new Map<string, HelpLog>();
   let active = false;
   /** Id do módulo aberto ou da música em treino. */
@@ -131,7 +138,7 @@ export function createLessonView(
 
   function openTrack(t: string): void {
     track = t;
-    const song = TRAINING_SONGS.find((s) => s.id === t);
+    const song = songs.find((s) => s.id === t);
     course = song ? buildTraining(song) : MODULES.find((m) => m.id === t)!.items;
     $('lsel').innerHTML = course
       .map((c, i) => `<option value="${i}">${escapeHtml(c.kind === 'lesson' && t === 'lic' ? 'Lição ' + c.label : c.label)}</option>`)
@@ -304,6 +311,8 @@ export function createLessonView(
     $('ltop').classList.toggle('hide', !active);
     $('lstage').classList.toggle('hide', !active);
     $('songctl').classList.toggle('hide', !timed);
+    $('mysongs').classList.toggle('hide', !music);
+    $('m-edit').classList.toggle('hide', !isMine(track));
     $('levelbox').classList.toggle('hide', !isSong);
     if (isSong) $<HTMLSelectElement>('level').value = String(songLevel());
     const text = item.kind === 'theory' ? item.theory.text : 'text' in item ? item.text ?? '' : '';
@@ -360,10 +369,49 @@ export function createLessonView(
   }
 
   // ----- controles -----
-  $('msong').innerHTML = SONG_LEVELS.map((name, k) =>
-    `<optgroup label="${name}">` +
-    TRAINING_SONGS.filter((s) => (s.level ?? 1) === k + 1).map((s) => `<option value="${s.id}">${escapeHtml(s.title)}</option>`).join('') +
-    '</optgroup>').join('');
+  function fillSongs(): void {
+    const mine = mySongs(progress);
+    songs = [...TRAINING_SONGS, ...mine];
+    const group = (name: string, list: Song[], extra = ''): string =>
+      `<optgroup label="${name}">${list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('')}${extra}</optgroup>`;
+    $('msong').innerHTML =
+      group('Minhas canções', mine, `<option value="${NEW_SONG}">+ Escrever nova canção…</option>`) +
+      SONG_LEVELS.map((name, k) => group(name, TRAINING_SONGS.filter((s) => (s.level ?? 1) === k + 1))).join('');
+  }
+  fillSongs();
+  const editor = createSongEditor({
+    muteUntil,
+    save(s) {
+      const old = JSON.stringify(progress);
+      putSong(progress, s);
+      if (!saveProgress(progress)) {
+        Object.assign(progress, JSON.parse(old));
+        if (!JSON.parse(old).songs) delete progress.songs;
+        return false;
+      }
+      reopen(s.id);
+      return true;
+    },
+    remove(id) {
+      removeSong(progress, id);
+      saveProgress(progress);
+      reopen(TRAINING_SONGS[0].id);
+    },
+  });
+  /** A lista mudou: refaz tudo e abre a música. */
+  function reopen(id: string): void {
+    for (const k of helpByItem.keys()) if (k.startsWith('m:')) helpByItem.delete(k);
+    returnTo = null;
+    fillSongs();
+    openTrack(id);
+  }
+  function write(id?: string): void {
+    player.stop();
+    stopCountdown();
+    editor.open(progress.songs?.find((s) => s.id === id));
+  }
+  $('m-new').onclick = () => write();
+  $('m-edit').onclick = () => write(track);
   $('lmod').innerHTML = MODULES.map((m) => `<option value="${m.id}">${escapeHtml(m.title)}</option>`).join('');
   $('lmod').onchange = (e) => openTrack((e.target as HTMLSelectElement).value);
   $('level').innerHTML = LEVELS.map((l, k) => `<option value="${k}">${l.name}</option>`).join('');
@@ -377,7 +425,12 @@ export function createLessonView(
     returnTo = null;
     if (to) jump(to);
   };
-  $('msong').onchange = (e) => openTrack((e.target as HTMLSelectElement).value);
+  $('msong').onchange = (e) => {
+    const el = e.target as HTMLSelectElement;
+    if (el.value !== NEW_SONG) return openTrack(el.value);
+    el.value = track;
+    write();
+  };
   $('lsel').onchange = (e) => open(Number((e.target as HTMLSelectElement).value));
   $('ltheory').onclick = () => openTheory(LESSON_NOTES[item.id].chapter);
   $('lreset').onclick = restart;
@@ -646,12 +699,13 @@ export function createLessonView(
         player.stop();
         ear.stop();
       }
-      const song = TRAINING_SONGS.some((s) => s.id === progress.song) ? progress.song! : TRAINING_SONGS[0].id;
+      const song = songs.some((s) => s.id === progress.song) ? progress.song! : TRAINING_SONGS[0].id;
       const t = tab === 'mus' ? (track && !isModule(track) ? track : song) : isModule(track) ? track : progress.module ?? 'lic';
       if (on && t !== track) openTrack(t);
       render();
     },
     tick(b, sr, f, midi, cents, dt, dip, level) {
+      if (editor.isOpen) return staff.heard(null, false);
       if (player.playing) {
         judge?.hear(beatsNow, f ? midi : null, cents, getTol(), dip);
         staff.heard(null, false);
