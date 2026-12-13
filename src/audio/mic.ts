@@ -10,6 +10,11 @@ export class Mic {
   analyser: AnalyserNode | null = null;
   buf: Float32Array<ArrayBuffer> = new Float32Array(2048);
 
+  /** O som do microfone, para gravar. */
+  get media(): MediaStream | null {
+    return this.stream;
+  }
+
   get live(): boolean {
     return !!this.stream;
   }

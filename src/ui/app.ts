@@ -19,12 +19,13 @@ import { createLessonView } from './lessonView';
 import { createTheoryView } from './theoryView';
 import { createGuide } from './guide';
 import { createGuitarView } from './guitarView';
+import { createRecorderView } from './recorderView';
 import { GUITAR_FLOOR } from '../guitar/guitar';
+import { INST_NAME, type Inst } from '../recording/name';
 import { buildHarp, highlightHarp } from './harp';
 import { createStaff } from './staff';
 
 type Mode = 'det' | 'lic' | 'mus' | 'teo' | 'can' | 'afi' | 'vio';
-type Inst = 'gaita' | 'violao';
 /** A aba Canto está guardada: mude para true para mostrá-la de novo. */
 const SHOW_SINGING = false;
 const MODES: Mode[] = ['det', 'lic', 'mus', 'teo', ...(SHOW_SINGING ? (['can'] as const) : [])];
@@ -60,6 +61,15 @@ export function startApp(): void {
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
 
   const guitar = createGuitarView(progress, () => tol, (t) => (mute = t), () => mic.live);
+
+  // ----- gravador -----
+  const recorder = createRecorderView({
+    inst: () => progress.inst ?? 'gaita',
+    micLive: () => mic.live,
+    startMic,
+    stopMic,
+    stream: () => mic.media,
+  });
 
   // ----- primeiros passos -----
   const guide = createGuide({
@@ -107,7 +117,7 @@ export function startApp(): void {
       saveProgress(progress);
     }
     document.body.dataset.inst = i;
-    const name = i === 'gaita' ? 'Gaita' : 'Violão';
+    const name = INST_NAME[i];
     $('inst-sw').querySelector('span')!.textContent = name;
     $('inst-sw').setAttribute('aria-label', `${name}. Trocar de instrumento`);
     theory.forGuitar(i === 'violao');
@@ -160,7 +170,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || $<HTMLDialogElement>('editor').open);
+  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || $<HTMLDialogElement>('editor').open || recorder.isOpen);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
     const r = await updater.check();
@@ -260,6 +270,7 @@ export function startApp(): void {
       if (lagMeter.push(f)) lagMeter = null;
       return;
     }
+    if (recorder.isOpen) return recorder.tick(f ? toNote(f).midi : null, dt);
     const level = rms(b);
     if (progress.inst === 'violao') {
       if (!muted) guitar.tick(f, level, dt);
@@ -289,6 +300,7 @@ export function startApp(): void {
     show(0, 0);
     guide.mic(false);
     guitar.mic();
+    recorder.micOff();
     lesson.micOff();
   }
   mic.onEnded = () => {

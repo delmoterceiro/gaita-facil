@@ -26,6 +26,8 @@
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
 </defs></svg>
 
@@ -150,9 +152,9 @@
 </main>
 
 <div class="dock"><div class="wrap">
-  <div class="side"><button id="lref" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-listen" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-learn" class="seqb"><svg aria-hidden="true"><use href="#i-learn"/></svg><span>Aprender</span></button><button id="v-listen" class="viob"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="teo-prev" class="teob"><svg aria-hidden="true"><use href="#i-prev"/></svg><span>Anterior</span></button></div>
+  <div class="side"><button id="rec-new" class="recb"><svg aria-hidden="true"><use href="#i-rec"/></svg><span>Gravar</span></button><button id="lref" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-listen" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-learn" class="seqb"><svg aria-hidden="true"><use href="#i-learn"/></svg><span>Aprender</span></button><button id="v-listen" class="viob"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="teo-prev" class="teob"><svg aria-hidden="true"><use href="#i-prev"/></svg><span>Anterior</span></button></div>
   <button id="mic" class=""><svg aria-hidden="true"><use href="#i-mic"/></svg><span>Ligar</span></button>
-  <div class="side"><button id="tempo" class="seqb"><svg aria-hidden="true"><use href="#i-time"/></svg><span>No tempo</span></button><button id="tp-skip" class="seqb"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="lreset" class="seqb"><svg aria-hidden="true"><use href="#i-again"/></svg><span>Recomeçar</span></button><button id="v-next" class="viob"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="teo-next" class="teob"><svg aria-hidden="true"><use href="#i-next"/></svg><span>Próximo</span></button></div>
+  <div class="side"><button id="rec-list" class="recb"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Gravações</span></button><button id="tempo" class="seqb"><svg aria-hidden="true"><use href="#i-time"/></svg><span>No tempo</span></button><button id="tp-skip" class="seqb"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="lreset" class="seqb"><svg aria-hidden="true"><use href="#i-again"/></svg><span>Recomeçar</span></button><button id="v-next" class="viob"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="teo-next" class="teob"><svg aria-hidden="true"><use href="#i-next"/></svg><span>Próximo</span></button></div>
 </div></div>
 
 <dialog id="cfg" aria-labelledby="cfg-t">
@@ -190,6 +192,31 @@
     <button type="button" id="e-del" class="hide">Apagar canção</button>
   </div>
   <div class="gnav"><button type="button" id="e-cancel">Cancelar</button><button type="button" class="main" id="e-save">Salvar</button></div>
+</dialog>
+
+<dialog id="rec" aria-labelledby="rc-title">
+  <h2 id="rc-title"></h2>
+  <div class="on-live rlive">
+    <p id="rc-big"></p>
+    <p id="rc-sub"></p>
+  </div>
+  <div class="on-review">
+    <p id="rc-len"></p>
+    <button type="button" id="rc-play"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Ouvir</span></button>
+    <div id="rc-chords"><p>Foi um acorde? Toque no nome:</p><div id="rc-chordbtns" role="group" aria-label="Nome do acorde"></div></div>
+    <label class="field">Nome<input id="rc-name" type="text" maxlength="60" autocomplete="off"></label>
+  </div>
+  <div class="on-list" id="rc-scroll">
+    <p id="rc-empty">Nenhuma gravação salva ainda.</p>
+    <ul id="rc-list"></ul>
+    <button type="button" id="rc-all" class="hide"></button>
+    <p class="tip">As gravações ficam só neste aparelho. Se você apagar os dados do navegador, elas somem: para guardar, mande uma cópia para fora do app.</p>
+  </div>
+  <p class="emsg" id="rc-msg" aria-live="polite"></p>
+  <div class="gnav on-count"><button type="button" id="rc-cancel">Cancelar</button></div>
+  <div class="gnav on-rec"><button type="button" class="main" id="rc-stop">Parar</button></div>
+  <div class="gnav on-review"><button type="button" id="rc-drop">Descartar</button><button type="button" class="main" id="rc-save">Salvar</button></div>
+  <div class="gnav on-list"><button type="button" id="rc-close">Fechar</button><button type="button" class="main" id="rc-again">Gravar</button></div>
 </dialog>
 
 <dialog id="home" aria-labelledby="h-title">
