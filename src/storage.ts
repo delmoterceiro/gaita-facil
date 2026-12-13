@@ -57,10 +57,17 @@ export function loadProgress(storage: Storage | undefined = globalThis.localStor
   return { ...p, best: p.best || {}, hits: p.hits || {}, at: p.at || {}, runs: p.runs || {}, level: p.level || {} };
 }
 
+let saved: (() => void) | undefined;
+/** Avisa a sincronização a cada gravação. */
+export const onSaved = (f: () => void): void => {
+  saved = f;
+};
+
 /** false: armazenamento cheio ou bloqueado. */
 export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
   try {
     storage?.setItem(KEY, JSON.stringify(p));
+    saved?.();
     return !!storage;
   } catch {
     return false;

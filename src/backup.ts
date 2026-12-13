@@ -51,7 +51,7 @@ export function applyCopy(p: Progress, c: Copy): Progress {
 }
 
 /** Cifras abertas de uma lista: pesam muito para um link e podem ser abertas de novo. */
-const FROM_LIST = /^a[0-9a-f]{10}$/;
+export const FROM_LIST = /^a[0-9a-f]{10}$/;
 
 const pipe = (b: Blob, t: CompressionStream | DecompressionStream): Promise<ArrayBuffer> =>
   new Response(b.stream().pipeThrough(t as unknown as ReadableWritablePair<Uint8Array, Uint8Array<ArrayBuffer>>)).arrayBuffer();

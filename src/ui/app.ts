@@ -21,6 +21,7 @@ import { createGuide } from './guide';
 import { createGuitarView } from './guitarView';
 import { createSheetView } from './sheetView';
 import { setupBackup } from './backupView';
+import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
@@ -194,7 +195,8 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const updater = startUpdater(() => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen);
+  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen;
+  const updater = startUpdater(inUse);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
     const r = await updater.check();
@@ -412,6 +414,7 @@ export function startApp(): void {
   const arrived = location.hash; // openLast troca o endereço
   openLast();
   setupBackup(progress, arrived, () => $('gear').click());
+  setupAccount(progress, inUse, () => $('gear').click());
 
   function openLast(): void {
     const h = location.hash.slice(1) as Mode;

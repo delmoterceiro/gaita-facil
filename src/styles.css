@@ -178,9 +178,10 @@ dialog h2{font-size:22px;font-weight:800;margin-bottom:14px}
 dialog .tip{margin:6px 0 18px}
 .field{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .file{position:relative;overflow:hidden;display:flex}
-.file button,#cfgclose,#cfgguide,#lagbtn,#updbtn,#install,#baksave,#bakopen,#bakmove,#bakok{width:100%}
+.file button,#acc button,#cfgclose,#cfgguide,#lagbtn,#updbtn,#install,#baksave,#bakopen,#bakmove,#bakok{width:100%}
 :is(#baksave,#bakmove){margin-bottom:8px}
-#bakok{margin-top:8px}
+#bakok,#accout{margin-top:8px}
+#accmsg{overflow-wrap:anywhere}
 #cfgguide,#install{margin-bottom:8px}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
 

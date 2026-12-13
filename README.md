@@ -38,3 +38,7 @@ npm run icons    # refaz os ícones a partir de public/favicon.svg
 ```
 
 Cada push em `main` roda os testes e publica no GitHub Pages. O endereço base vem de `BASE_PATH`, em `vite.config.ts`. O microfone só funciona em HTTPS ou em localhost.
+
+## Conta e sincronização
+
+"Entrar com Google", em Ajustes, guarda o progresso no Firestore (projeto `estudo-musical-app`) e junta o de todos os aparelhos. A regra de junção está em `src/sync/merge.ts`; o acesso, em `firestore.rules` (`firebase deploy --only firestore:rules`). Para testar sem a nuvem: `firebase emulators:start --only auth,firestore` e `VITE_EMULATOR=1 npm run build`.
