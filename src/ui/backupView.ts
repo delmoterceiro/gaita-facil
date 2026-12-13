@@ -36,7 +36,7 @@ export function setupBackup(progress: Progress, hash: string, open: () => void):
     if (!file) return;
     const text = await file.text().catch(() => '');
     offer(readCopy(text), /"cifras"\s*:/.test(text.slice(0, 200))
-      ? 'Esta é a lista de cifras. Abra em Violão, aba Cifras, "Abrir lista".'
+      ? 'Esta é a lista de cifras. Abra em Violão, aba Músicas, em "Minhas cifras", "Abrir lista".'
       : `"${file.name}" não é uma cópia do progresso. Procure o arquivo "Estudo Musical - cópia".`);
   };
   $('bakok').onclick = () => {

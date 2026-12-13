@@ -126,7 +126,7 @@ describe('Acordes e módulos', () => {
         const names = l.kind === 'play' ? l.bars : l.kind === 'notes' ? l.chords ?? [] : [];
         for (const n of names) {
           expect(CHORD[n], n).toBeTruthy();
-          if (i < 7) expect(CHORD[n].barre, l.title).toBeUndefined();
+          if (i < GUITAR_MODULES.length - 1) expect(CHORD[n].barre, l.title).toBeUndefined();
         }
       }
     });

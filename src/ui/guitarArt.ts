@@ -3,15 +3,15 @@ import { noteName } from '../harmonica/harmonica';
 import { OPEN, STRINGS, posName, type Pos } from '../guitar/guitar';
 import type { ChordShape } from '../guitar/chords';
 
-const FRETS = 4;
 
 /**
  * Braço deitado como quem toca o vê: 6ª corda em cima, 1ª embaixo, perto do chão, e a boca à direita.
  * `finger` = dedo da mão direita; o polegar empurra para baixo, os outros puxam para cima.
  */
 export function fretboard(p: Pos, finger: string): string {
+  const FRETS = Math.max(4, p.f);
   const x0 = 70;
-  const w = 46;
+  const w = 184 / FRETS;
   const end = x0 + FRETS * w;
   const hole = end + 52;
   const y = (s: number): number => 40 + (6 - s) * 26;
@@ -26,7 +26,7 @@ export function fretboard(p: Pos, finger: string): string {
   }
   const cx = x0 + (p.f - 0.5) * w;
   h += p.f
-    ? `<circle class="dot" cx="${cx}" cy="${y(p.s)}" r="13"/><text class="dt" x="${cx}" y="${y(p.s) + 6}">${p.f}</text>`
+    ? `<circle class="dot" cx="${cx}" cy="${y(p.s)}" r="13"/><text class="dt" x="${cx}" y="${y(p.s) + 6}">${Math.min(p.f, 4)}</text>`
     : `<circle class="open" cx="${x0 - 11}" cy="${y(p.s)}" r="7"/>`;
   const dir = finger === 'p' ? 1 : -1;
   const tip = y(p.s) + dir * 34;

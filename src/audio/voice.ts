@@ -38,8 +38,42 @@ export function string(ac: AudioContext, midi: number, at: number, dur: number, 
   return o;
 }
 
+let hiss: AudioBuffer | null = null;
+/** Bateria simples: bumbo, caixa e prato. */
+export function drum(ac: AudioContext, kind: 'kick' | 'snare' | 'hat', at: number): AudioScheduledSourceNode {
+  const g = ac.createGain();
+  g.connect(ac.destination);
+  const dur = kind === 'hat' ? 0.05 : 0.16;
+  g.gain.setValueAtTime(kind === 'kick' ? 0.5 : kind === 'snare' ? 0.16 : 0.05, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  let src: AudioScheduledSourceNode;
+  if (kind === 'kick') {
+    const o = ac.createOscillator();
+    o.frequency.setValueAtTime(170, at);
+    o.frequency.exponentialRampToValueAtTime(55, at + 0.1);
+    o.connect(g);
+    src = o;
+  } else {
+    if (hiss?.sampleRate !== ac.sampleRate) {
+      hiss = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
+      const d = hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const n = ac.createBufferSource();
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = kind === 'hat' ? 7000 : 1500;
+    n.buffer = hiss;
+    n.connect(hp).connect(g);
+    src = n;
+  }
+  src.start(at);
+  src.stop(at + dur);
+  return src;
+}
+
 /** Cala tudo o que foi agendado. */
-export function silence(nodes: OscillatorNode[]): void {
+export function silence(nodes: AudioScheduledSourceNode[]): void {
   for (const o of nodes.splice(0)) {
     try {
       o.stop();

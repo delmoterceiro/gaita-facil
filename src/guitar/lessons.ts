@@ -1,5 +1,6 @@
 // Módulos de violão: teoria, notas, acordes, trocas, batidas e dedilhado. Textos escritos para este app.
 import { CHORD, chordPositions } from './chords';
+import { BEATS, type BeatId } from './beats';
 import { parsePos, type Pos } from './guitar';
 
 interface Base {
@@ -23,7 +24,7 @@ export interface PlayLesson extends Base {
   kind: 'play';
   /** Um acorde por compasso. */
   bars: string[];
-  /** O que fazer em cada parte do compasso: "↓", "↑", "p", "i"… ou "·" (nada). */
+  /** O que fazer em cada parte do compasso: "↓", "↑", "↓p", "p", "i"… ou "·" (nada). */
   pattern: string[];
   /** Batidas por compasso. */
   meter: number;
@@ -35,6 +36,10 @@ export interface ReadLesson extends Base {
   chapters: string[];
   /** Atalho para as cifras do usuário. */
   songs?: boolean;
+  /** Músicas do curso deste módulo. */
+  course?: string;
+  /** Acordes para ver e ouvir, sem tocar. */
+  compare?: string[];
 }
 export type GuitarLesson = NotesLesson | PlayLesson | ReadLesson;
 
@@ -56,15 +61,28 @@ const pick = (id: string, title: string, text: string, plan: [chord: string, str
   return { kind: 'notes', id: 'v:' + id, title, text, seq: all.map((x) => x.p), chords: all.map((x) => x.name), fingers: all.map((x) => x.finger), times };
 };
 
+/** Notas de um acorde na ordem dada: "Em 4 3 2". */
+const tones = (id: string, title: string, text: string, plan: string, times = 3): GuitarLesson => {
+  const all = plan.split(',').flatMap((x) => {
+    const [name, ...on] = x.split(' ');
+    return on.map((s) => ({ name, p: chordPositions(CHORD[name]).find((q) => q.s === Number(s))! }));
+  });
+  return { kind: 'notes', id: 'v:' + id, title, text, seq: all.map((x) => x.p), chords: all.map((x) => x.name), times };
+};
+
+/** Batida do curso: o desenho vem de BEATS. */
+const beat = (id: string, title: string, text: string, bars: string, b: BeatId, bpm: number): GuitarLesson =>
+  ({ kind: 'play', id: 'v:' + id, title, text, bars: bars.split(' '), pattern: BEATS[b].pattern, bpm, meter: BEATS[b].meter, times: 2 });
+
+/** Músicas do módulo: só acordes e batida já ensinados. */
+const songs = (course: string, text: string): GuitarLesson => ({ kind: 'read', id: 'v:songs-' + course, title: 'Músicas · Toque e cante', text, chapters: [], course, times: 0 });
+
 const play = (id: string, title: string, text: string, bars: string, pattern: string, bpm: number, meter = 4): GuitarLesson =>
   ({ kind: 'play', id: 'v:' + id, title, text, bars: bars.split(' '), pattern: pattern.split(' '), bpm, meter, times: 2 });
 
 const read = (id: string, title: string, text: string, chapters: string, songs?: boolean): GuitarLesson =>
   ({ kind: 'read', id: 'v:' + id, title, text, chapters: chapters.split(' ').filter(Boolean), songs, times: 0 });
 
-const DOWN4 = '↓ ↓ ↓ ↓';
-const ONCE = '↓ · · ·';
-const DOWN_UP = '↓ · ↓ ↑ ↓ · ↓ ↑';
 const PIMAMI = 'p i m a m i';
 
 export const GUITAR_MODULES: GuitarModule[] = [
@@ -86,34 +104,46 @@ export const GUITAR_MODULES: GuitarModule[] = [
     L('11', 'A escala de Dó', 'Oito notas, do Dó ao Dó, passando por quatro cordas. Use o dedo do número da casa.', '5:3 4:0 4:2 4:3 3:0 3:2 2:0 2:1'),
     L('12', 'Brilha, Brilha, Estrelinha', 'A melodia que você já toca na gaita, agora nas cordas graves do violão.', '5:3 5:3 3:0 3:0 3:2 3:2 3:0 4:3 4:3 4:2 4:2 4:0 4:0 5:3', 2),
   ] },
+  { id: 've', title: 'Entender · Da nota ao acorde', items: [
+    L('e1', 'Uma corda, várias notas', 'Toque a 1ª corda solta e suba uma casa por vez, um dedo em cada casa. Por que a nota sobe? Porque o dedo encurta a parte da corda que vibra, e corda mais curta soa mais aguda. Cada casa é um semitom: Mi, Fá, Fá#, Sol, Sol#.', '1:0 1:1 1:2 1:3 1:4 1:0', 2),
+    L('e2', 'A mesma nota em dois lugares', 'A 2ª corda solta e a 3ª na casa 4 são o mesmo Si. A 1ª solta e a 2ª na casa 5, o mesmo Mi. Toque os pares e compare: muda só o timbre. O app ouve a nota, não o lugar; o lugar quem confere é você. Por isso há mais de um jeito de montar cada acorde.', '2:0 3:4 1:0 2:5 5:0 6:5', 2),
+    tones('e3', 'De notas a acorde: o Em', 'Dedos 2 e 3 na casa 2 da 5ª e da 4ª cordas. Toque Mi, Sol e Si nas cordas 4, 3 e 2: essas três notas são o Em inteiro. As outras cordas só repetem: 1ª e 6ª são Mi, e a 5ª é Si. Acorde é isto: poucas notas, repetidas em várias cordas.', 'Em 4 3 2 1 5 6', 2),
+    tones('e4', 'Um dedo muda tudo: Em e E', 'Toque Mi, Sol, Si com o Em. Depois ponha o dedo 1 na casa 1 da 3ª corda: o Sol vira Sol#, um semitom acima, e o acorde vira E. Só uma nota mudou, e o som passou de menor para maior. Essa nota do meio, a terça, é quem decide.', 'Em 4 3 2,E 4 3 2', 2),
+    { ...read('e5', 'O mesmo acorde em outro lugar', 'Os dois desenhos são Em: Mi, Sol e Si. O segundo fica lá na casa 7 e usa pestana. Agora é só ver e ouvir, não precisa tocar. Repare: o nome do acorde vem das notas, não do desenho da mão.', ''), compare: ['Em', 'Em na casa 7'] } as ReadLesson,
+  ] },
   { id: 'v3', title: '3 · Primeiros acordes', items: [
-    read('t3', 'Teoria · O que é um acorde', 'Veja o que é um acorde, como ler o desenho dele e por que uns soam mais claros e outros mais tristes.', '4.1 V.2 4.2'),
+    read('t3', 'Teoria · Acorde e batida', 'Veja como ler o desenho do acorde, por que uns soam mais claros e outros mais tristes, e como a mão direita se move na batida.', '4.1 V.2 4.2 V.4'),
+    beat('pe', 'O pêndulo, com as cordas abafadas', 'Deite a mão esquerda de leve sobre as cordas, sem apertar: sai só um "tchac". A direita desce no número e sobe no "e", sem parar, como um pêndulo. Solte o punho; o braço quase não mexe. Esse vaivém vai estar em todas as batidas.', 'Abafado Abafado Abafado Abafado', 'pendulo', 60),
     mount('em', 'Montar o Em', 'Dedos 2 e 3 na casa 2. Toque uma corda de cada vez, da 6ª à 1ª: polegar nas grossas, indicador, médio e anelar nas finas. O app mostra qual falhou. Depois tire a mão toda, monte de novo e repita.', 'Em', 5),
+    beat('um', 'Em, uma descida por compasso', 'Desça com o polegar, da corda grossa para a fina, só no 1. Nas batidas 2, 3 e 4 a mão continua o movimento no ar, sem encostar. Por que não parar? Porque é ela que guarda o tempo.', 'Em Em Em Em', 'uma', 60),
     mount('e', 'Montar o E', 'É o Em com mais um dedo: o 1, na casa 1 da 3ª corda. Ouça como o som fica mais claro.', 'E', 5),
     mount('eme', 'Em e E, um depois do outro', 'Os dedos 2 e 3 não saem do lugar. Só o dedo 1 entra.', 'Em,E', 2),
     mount('a', 'Montar o A', 'Três dedos na casa 2. A 6ª corda não se toca. O dedo 1 fica na 3ª corda, porque é ele que vai guiar as trocas. Se você já usa 1, 2 e 3 em ordem, tudo bem.', 'A', 5),
     mount('d', 'Montar o D', 'Só as quatro cordas finas. Os dedos formam um triângulo: 1 e 2 na casa 2, e o 3 na casa 3.', 'D', 5),
     mount('ade', 'A, D e E em sequência', 'Os três acordes do tom de Lá. Pense no próximo desenho antes de tirar a mão.', 'A,D,E', 2),
-    read('m3', 'Meta · Uma música com dois acordes', 'Em "Pra Não Dizer que Não Falei das Flores", muitas versões usam só Em e D. A música tem direito autoral e não vem no app: copie a cifra da sua apostila em Cifras. A meta é tocar duas vezes sem parar, mesmo devagar.', '', true),
+    beat('c0', 'A e E no tempo', 'Antes das músicas, a troca que elas mais usam. Toque no 1 e troque nas outras três batidas. O dedo 1 só escorrega na 3ª corda, da casa 2 para a 1.', 'A E A E A E A E', 'uma', 60),
+    songs('v3', 'Use A, D e E com uma descida por compasso. O acorde e a letra andam sozinhos, com contagem, bateria e velocidade ajustável. Ouça uma vez; depois toque junto.'),
   ] },
   { id: 'v4', title: '4 · Trocar no tempo', items: [
-    read('t4', 'Teoria · Pulso e acordes que combinam', 'O que faz a música andar não é a velocidade, é a regularidade. Veja também por que A, D e E aparecem tanto juntos.', '3.1 3.2 4.4'),
-    play('c1', 'Em e D, uma batida por compasso', 'Toque só no 1 e use as outras três batidas para trocar. Se o acorde não ficar pronto, toque assim mesmo: o que não pode é a mão direita parar.', 'Em D Em D Em D Em D', ONCE, 60),
-    play('c2', 'A e D, com o dedo guia', 'O dedo 1 fica na casa 2 da 3ª corda nos dois acordes. Deixe esse dedo parado e mova só os outros.', 'A D A D A D A D', ONCE, 60),
-    play('c3', 'D e E, escorregando o dedo 1', 'O dedo 1 não sai da 3ª corda: escorrega da casa 2 para a casa 1. Afrouxe a pressão para mover, sem levantar.', 'D E D E D E D E', ONCE, 60),
-    play('c4', 'A, D e E sem parar a mão', 'Agora quatro batidas para baixo em cada compasso. Comece a trocar na batida 4: ela pode sair com as cordas soltas.', 'A A D D E E A A', DOWN4, 55),
-    read('m4', 'Meta · Flores, dos Titãs, devagar', 'Usa A, D e E, os acordes deste módulo. Cole a cifra da sua apostila em Cifras e comece bem mais lento que a gravação. Duas vezes sem parar valem mais que uma vez rápida.', '', true),
+    read('t4', 'Teoria · Pulso, "1 e 2 e" e acordes que combinam', 'O que faz a música andar não é a velocidade, é a regularidade. Veja como contar "1 e 2 e" e por que A, D e E aparecem tanto juntos.', '3.1 3.2 3.3 4.4'),
+    beat('c1', 'Em e D, uma batida por compasso', 'Toque só no 1 e use as outras três batidas para trocar. Se o acorde não ficar pronto, toque assim mesmo: o que não pode é a mão direita parar.', 'Em D Em D Em D Em D', 'uma', 60),
+    beat('c2', 'A e D, com o dedo guia', 'O dedo 1 fica na casa 2 da 3ª corda nos dois acordes. Deixe esse dedo parado e mova só os outros.', 'A D A D A D A D', 'uma', 60),
+    beat('c3', 'D e E, escorregando o dedo 1', 'O dedo 1 não sai da 3ª corda: escorrega da casa 2 para a casa 1. Afrouxe a pressão para mover, sem levantar.', 'D E D E D E D E', 'uma', 60),
+    beat('b1', 'Quatro descidas', 'Com o polegar ou a unha do indicador, solte o punho e desça por todas as cordas do acorde, da grossa para a fina, uma vez por batida. O movimento vem do punho, não do braço. As quatro devem sair iguais.', 'Em Em Em Em', 'quatro', 70),
+    beat('c4', 'A, D e E sem parar a mão', 'Agora quatro batidas para baixo em cada compasso. Comece a trocar na batida 4: ela pode sair com as cordas soltas.', 'A A D D E E A A', 'quatro', 55),
+    beat('b2', 'Para baixo e para cima', 'Conte "1, 2 e, 3, 4 e". Para cima, volte da corda fina para a grossa; bastam as três finas. Nas setas claras a mão passa sem tocar: ela não para nunca.', 'Em Em Em Em Em Em', 'sobe', 60),
+    beat('bal', 'Balada: polegar, mão aberta, indicador', 'As mesmas setas, agora com dedos. p: o polegar desce nas cordas grossas. ma: abra a mão e desça nas finas com as unhas do médio e do anelar. i: o indicador sobe nas finas. Por que dividir? O polegar faz o grave, e a mão aberta, o estalo.', 'Em Em Em Em Em Em', 'balada', 50),
+    beat('bal2', 'Balada com troca de acordes', 'Cada volta da balada dura duas batidas, e o compasso tem duas. Troque de acorde quando o polegar for tocar. Se embolar, volte às quatro descidas e depois complete.', 'A A D D E E A A', 'balada', 50),
+    songs('v4', 'Duas músicas com quatro descidas e três com balada. Os acordes são Em, A, D e E, todos já vistos. Se a troca atrasar, diminua a velocidade em vez de parar.'),
   ] },
   { id: 'v5', title: '5 · Batidas com G e C', items: [
-    read('t5', 'Teoria · Contar "1 e 2 e"', 'A mão desce no número e sobe no "e". Veja a colcheia, o movimento da batida e os acordes do tom de Sol.', '3.3 V.4 4.4'),
+    read('t5', 'Teoria · Os acordes do tom de Sol', 'G, C e D formam outra família, como A, D e E. Reveja também a contagem "1 e 2 e", que a batida deste módulo usa.', '4.4 3.3'),
     mount('g', 'Montar o G', 'Dedo 3 na 6ª corda, 2 na 5ª e o mínimo na 1ª. Com esses dedos, a troca para o C fica curta.', 'G', 5),
     mount('c', 'Montar o C', 'Um dedo em cada casa: 1, 2 e 3. Arqueie o dedo 1 para a 1ª corda soar.', 'C', 5),
     mount('am', 'Montar o Am', 'Tem o mesmo desenho do E, uma corda para o lado. Do C para cá, só o dedo 3 muda de lugar.', 'Am', 3),
-    play('b1', 'Batida para baixo', 'Com o polegar ou a unha do indicador, solte o punho e desça por todas as cordas do acorde, da grossa para a fina. O movimento vem do punho, não do braço. O som das quatro batidas deve sair igual.', 'Em Em Em Em', DOWN4, 70),
-    play('b2', 'Para baixo e para cima', 'Conte "1, 2 e, 3, 4 e". Para cima, volte da corda fina para a grossa; bastam as três finas. A mão não para, mesmo quando não toca.', 'Em Em Em Em Em Em', DOWN_UP, 60),
-    play('b3', 'G e C com a batida', 'Os dedos 2 e 3 andam juntos, uma corda para o lado. Leve-os primeiro.', 'G G C C G G C C', DOWN_UP, 50),
-    play('b4', 'G, D e C', 'Os três acordes mais comuns do tom de Sol. Se embolar, volte para uma batida por compasso e só depois complete.', 'G D C G G D C G', DOWN4, 60),
-    read('m5', 'Meta · Love Me Do ou Tocando em Frente', 'A primeira usa G, C e D. A segunda pede também o Am. Escolha uma só e cole a cifra em Cifras. Grave uma vez no começo e outra depois de uma semana.', '', true),
+    beat('b3', 'G e C com a batida', 'Os dedos 2 e 3 andam juntos, uma corda para o lado. Leve-os primeiro.', 'G G C C G G C C', 'sobe', 50),
+    beat('b4', 'G, D e C', 'Os três acordes mais comuns do tom de Sol. Se embolar, volte para uma batida por compasso e só depois complete.', 'G D C G G D C G', 'quatro', 60),
+    read('m5', 'Meta · Flores ou Love Me Do, devagar', '"Flores" usa A, D e E; "Love Me Do", G, C e D. Escolha uma, abra a cifra em Músicas e toque com a batida "para baixo e para cima", bem mais lento que a gravação. Grave uma vez no começo e outra depois de uma semana.', '', true),
   ] },
   { id: 'v6', title: '6 · Dedilhado', items: [
     read('t6', 'Teoria · Arpejo e os dedos p, i, m, a', 'Dedilhar é tocar o acorde nota por nota. Cada dedo da mão direita cuida de uma corda, e o polegar faz o baixo.', '4.3 V.3'),
@@ -123,7 +153,7 @@ export const GUITAR_MODULES: GuitarModule[] = [
     pick('p4', 'Do Em ao Am', 'Cada acorde tem o seu baixo. Olhe para a mão esquerda e deixe a direita no automático.', [['Em', '6p 3i 2m 1a 2m 3i'], ['Am', '5p 3i 2m 1a 2m 3i']], 2),
     mount('b7', 'Montar o B7', 'Quatro dedos, e sem pestana. A 6ª corda não se toca. Os dedos 2 e 3 ficam na casa 2, com o 1 entre eles, na casa 1.', 'B7', 5),
     play('p5', 'Dedilhar sem parar', 'São três batidas por compasso e duas notas em cada uma. Troque de acorde quando o polegar tocar.', 'Em Em Am Am Em B7 Em Em', PIMAMI, 45, 3),
-    read('m6', 'Meta · Maluco Beleza, dedilhada', 'Usa G, D, Em, C, Am e B7: todos os acordes até aqui, sem pestana. Comece pela parte mais calma e cole a cifra em Cifras.', '', true),
+    read('m6', 'Meta · Maluco Beleza, dedilhada', 'Usa G, D, Em, C, Am e B7: todos os acordes até aqui, sem pestana. Comece pela parte mais calma, com a cifra aberta em Músicas.', '', true),
   ] },
   { id: 'v7', title: '7 · Uma música inteira', items: [
     read('t7', 'Teoria · As partes de uma música', 'Introdução, estrofe e refrão. Nesta música conta-se em três: 1, 2, 3. O acorde novo é o Fmaj7, um Fá sem pestana.', '4.5 3.2'),

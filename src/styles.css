@@ -207,6 +207,31 @@ dialog .tip{margin:6px 0 18px}
 .astrings .ok small{color:#fff}
 .astrings [aria-pressed=true]{border:2px solid var(--ink)}
 
+/* Música do curso de violão */
+#gsong{padding:14px 14px 10px;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg)}
+#gsong[open]{display:flex;flex-direction:column}
+#gsong h2{padding-top:env(safe-area-inset-top);font-size:20px}
+#g-info{margin:4px 0}
+.gtop{position:relative}
+#g-count{position:absolute;top:calc(50% - 26px);left:calc(50% - 26px);background:var(--bg)}
+#g-chords svg{max-height:min(200px,24dvh)}
+#g-beat{margin:6px auto;max-width:none;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,44px);justify-content:center;gap:4px}
+#g-beat .chip{min-width:0}
+.glines{flex:1;min-height:90px;overflow:auto;position:relative;background:var(--card);border-radius:10px;padding:10px 12px 30vh;font-size:20px;line-height:1.25}
+.glines p{margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.gpart{display:flex;flex-direction:column;min-width:44px;padding:2px 4px;border-radius:8px;border:2px solid transparent}
+.gpart>b{color:var(--blow);font-family:Outfit,sans-serif}
+.gpart.cue{border-color:var(--blow)}
+.glines .past{color:var(--mut)}
+.glines [data-at].cue{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+#g-msg{min-height:1.5em;margin:4px 0}
+.gset{justify-content:center;gap:6px;margin:0 0 8px}
+:is(.gset,.two-tabs) [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#g-play{display:flex;align-items:center;justify-content:center;gap:8px;flex:1.4}
+.slist summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
+.slist summary::before{content:'▸'}
+.slist details[open]>summary::before{content:'▾'}
+
 /* Lições de violão */
 .vpick{padding-top:10px}
 .board svg{display:block;width:100%;max-width:520px;margin:0 auto}
@@ -236,7 +261,13 @@ dialog .tip{margin:6px 0 18px}
 .two>div{flex:3}
 .two .after{flex:2;opacity:.6;align-self:center;text-align:center}
 .after p{margin:0;font-size:14px;font-weight:600}
-.stroke{font-size:20px}
+.stroke{font-size:20px;min-width:38px;padding:3px 4px}
+.stroke.air{opacity:.4;border-style:dashed}
+.stroke.air.cur{opacity:1}
+.cmp{flex:1 1 180px;max-width:230px;text-align:center}
+.vlinks .cmp button{width:100%;max-width:none}
+:is(.vlinks,.slist) [data-song]{text-align:left;min-height:52px;padding-block:10px}
+.vlinks small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
 .vbars{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:8px 0 0;font:800 16px Outfit,sans-serif}
 .vbars .past{color:var(--ok)}
 .vbars .cur{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
@@ -296,7 +327,7 @@ dialog .tip{margin:6px 0 18px}
 .sbar span{flex:1;text-align:center;font-size:14px;font-weight:600}
 #s-roll{display:flex;align-items:center;justify-content:center;gap:8px;flex:1.4}
 @media (min-width:700px){
-#sheet{width:min(820px,94vw);height:94dvh;border-radius:16px;margin:auto;padding:20px 24px}
+:is(#sheet,#gsong){width:min(820px,94vw);height:94dvh;border-radius:16px;margin:auto;padding:20px 24px}
 }
 
 /* Abertura */

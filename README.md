@@ -5,7 +5,7 @@ PWA de estudo para iniciantes: gaita diatônica em Dó, violão e teoria musical
 ## O que tem
 
 - **Gaita:** detector de notas, seis módulos de lições (um deles extra, de partitura), 51 músicas livres e espaço para escrever as suas.
-- **Violão:** afinador, oito módulos (notas, acordes, trocas, batidas, dedilhado, uma música inteira e pestana) e cifras coladas por você ou abertas de uma lista, com acordes, grau e rolagem.
+- **Violão:** afinador, módulos (notas, acordes, trocas, batidas, dedilhado, uma música inteira e pestana), músicas de domínio público com letra e acorde andando no tempo, e cifras coladas por você ou abertas de uma lista, agrupadas por módulo, com acordes, grau e rolagem.
 - **Teoria musical:** capítulos comuns aos dois instrumentos e os que são só de um.
 - **Gravador** e **cópia do progresso** em arquivo.
 
@@ -17,7 +17,7 @@ src/
   detection/   altura da nota (YIN), espectro, queda de volume e análise de gravações
   audio/       microfone, tocadores e medida do atraso
   harmonica/   furos da gaita em Dó, bends e nomes das notas
-  guitar/      cordas, afinador, acordes, módulos e cifras
+  guitar/      cordas, afinador, acordes, batidas, módulos, músicas e cifras
   lessons/     módulos da gaita, músicas, treino, correção e conferência no tempo
   theory/      capítulos da aba Teoria
   singing/     melodia cantada → furos; modo canto (guardado)

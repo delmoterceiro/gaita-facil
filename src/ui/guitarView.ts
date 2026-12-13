@@ -1,16 +1,19 @@
 // Telas do violão: afinador e lições (notas, acordes, trocas, batidas e dedilhado).
 import { getAudioContext } from '../audio/context';
 import { pluck } from '../audio/pluck';
-import { beep, silence, string } from '../audio/voice';
+import { strum } from '../audio/strum';
+import { beep, silence } from '../audio/voice';
 import { noteName } from '../harmonica/harmonica';
 import { CHORD, chordPositions } from '../guitar/chords';
+import { COURSE_SONGS } from '../guitar/courseSongs';
 import { OPEN, PluckChecker, STRINGS, Tuner, midiOf, posName } from '../guitar/guitar';
-import { FINGER_STRING, GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, rightHand, type GuitarLesson, type PlayLesson, type PlayPosition } from '../guitar/lessons';
+import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, rightHand, type GuitarLesson, type PlayLesson, type PlayPosition } from '../guitar/lessons';
 import { CHAPTERS } from '../theory/chapters';
 import { isDone, practiced, resumeAt, type Stop } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, setLabel } from './dom';
 import { chordDiagram, fretboard } from './guitarArt';
+import { beatChips, songButton } from './songStage';
 
 const REPLAY_SECONDS = 3;
 const NEXT_SECONDS = 6;
@@ -19,23 +22,29 @@ const LISTEN_BARS = 4;
 const STOPS: Stop[] = GUITAR_LESSONS.map((l) => ({ key: l.id, id: l.id, need: l.times }));
 const RIGHT: Record<string, string> = { p: 'polegar (P)', i: 'indicador (I)', m: 'médio (M)', a: 'anelar (A)' };
 const LEFT = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
+/** Um dedo por casa; a casa 5 fica com o mínimo. */
+const finger = (f: number): number => Math.min(f, 4);
 /** Que dedo usar e para que lado, nas duas mãos. */
 function howTo(l: GuitarLesson, at: number): string {
   if (l.kind === 'notes') {
     const { f } = l.seq[at];
     const r = rightHand(l)[at];
-    const left = l.chords ? `segure o ${CHORD[l.chords[at]].say}` : f ? `dedo ${f} (${LEFT[f]}) na casa ${f}, perto do traste` : 'não aperta nada';
+    const left = l.chords ? `segure o ${CHORD[l.chords[at]].say}` : f ? `dedo ${finger(f)} (${LEFT[finger(f)]}) na casa ${f}, perto do traste` : 'não aperta nada';
     return `<b>Esquerda:</b> ${left}. <b>Direita:</b> ${RIGHT[r]}, ${r === 'p' ? 'empurrando para baixo ↓' : 'puxando para cima ↑'}`;
   }
   if (l.kind === 'read') return '';
-  return l.pattern.includes('p') ? '<b>Direita:</b> P no baixo, para baixo. I na 3ª, M na 2ª e A na 1ª corda, para cima.'
-    : `<b>Direita:</b> ↓ desça da corda grossa para a fina${l.pattern.includes('↑') ? ', ↑ suba da fina para a grossa' : ''}${l.pattern.includes('·') ? ', · não toque' : ''}.`;
+  const left = l.bars[0] === 'Abafado' ? '<b>Esquerda:</b> deitada de leve sobre as cordas, sem apertar. ' : '';
+  if (l.pattern.includes('↓p')) return '<b>Direita:</b> p, o polegar desce nas grossas; ma, a mão aberta desce nas finas; i, o indicador sobe. Seta clara: a mão passa sem tocar.';
+  return left + (l.pattern.includes('p') ? '<b>Direita:</b> P no baixo, para baixo. I na 3ª, M na 2ª e A na 1ª corda, para cima.'
+    : `<b>Direita:</b> ↓ desça da corda grossa para a fina${l.pattern.includes('↑') ? ', ↑ suba da fina para a grossa' : ''}${l.pattern.includes('·') ? '. Seta clara: a mão passa sem tocar' : ''}.`);
 }
 
 export interface GuitarView {
   show(tab: 'afi' | 'vio' | null): void;
   tick(f: number, level: number, dt: number): void;
   mic(): void;
+  /** Redesenha a lição aberta. */
+  refresh(): void;
   /** Exercício no tempo ou exemplo tocando. */
   readonly busy: boolean;
 }
@@ -45,6 +54,7 @@ interface Deps {
   micLive: () => boolean;
   openTheory: (id: string) => void;
   openSheets: () => void;
+  openSong: (id: string) => void;
 }
 
 export function createGuitarView(progress: Progress, d: Deps): GuitarView {
@@ -194,8 +204,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     } else if (l.kind === 'play') renderPlay(l);
     else {
       $('v-links').innerHTML =
+        (l.compare ?? []).map((c) => `<div class="cmp board">${chordDiagram(CHORD[c])}<button data-hear="${c}">Ouvir</button></div>`).join('') +
+        COURSE_SONGS.filter((s) => s.module === l.course).map((s) => songButton(s, progress)).join('') +
         l.chapters.map((id) => `<button data-ch="${id}">Ver teoria: ${escapeHtml(CHAPTERS.find((c) => c.id === id)!.title)}</button>`).join('') +
-        (l.songs ? '<button class="main" data-songs>Abrir Cifras</button>' : '');
+        (l.songs ? '<button class="main" data-songs>Abrir Músicas</button>' : '');
     }
   }
 
@@ -236,7 +248,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   }
 
   // ----- acordes no tempo -----
-  const nodes: OscillatorNode[] = [];
+  const nodes: AudioScheduledSourceNode[] = [];
   let raf = 0;
   let pos: PlayPosition | null = null;
   let example = false;
@@ -251,7 +263,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
       (next ? `<div class="after"><p>Depois</p>${chordDiagram(CHORD[next])}</div>` : '<div class="after"></div>') + '</div>';
     $('v-inst').textContent = finished ? 'Muito bem!' : asking ? 'Conseguiu sem parar?' : !pos ? l.bars[0] : example ? `Ouça: ${l.bars[bar]}` : pos.counting ? 'Espere…' : l.bars[bar];
     $('v-seq').innerHTML =
-      l.pattern.map((s, i) => `<span class="chip stroke${pos && i === pos.slot ? ' cur' : ''}">${s}</span>`).join('') +
+      beatChips(l.pattern, l.meter, pos ? pos.slot : -1) +
       `<p class="vbars">${l.bars.map((c, i) => `<span class="${pos && !pos.counting ? (i === bar ? 'cur' : i < bar ? 'past' : '') : ''}">${c}</span>`).join('')}</p>`;
   }
 
@@ -282,9 +294,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     if (listen) {
       l.bars.forEach((name, b) => l.pattern.forEach((s, i) => {
         const at = t0 + b * l.meter * spb + i * slot;
-        const all = chordPositions(CHORD[name]);
-        const hand = s === '↓' ? all : s === '↑' ? all.slice(-3).reverse() : s === 'p' ? [all[0]] : all.filter((p) => p.s === FINGER_STRING[s]);
-        hand.forEach((p, k) => nodes.push(string(ac, midiOf(p), at + k * 0.015, s === '↓' || s === '↑' ? slot * 1.8 : spb * 1.5, hand.length > 1 ? 0.1 : 0.25)));
+        nodes.push(...strum(ac, CHORD[name], s, at, slot, spb));
       }));
     } else for (let b = 0; b < (l.bars.length + 1) * l.meter; b++) nodes.push(beep(ac, 'square', b % l.meter ? 900 : 1300, t0 + b * spb, 0.05, 0.08));
     let key = '';
@@ -347,12 +357,17 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   $('v-links').onclick = (e) => {
     const b = (e.target as HTMLElement).closest('button');
     if (b?.dataset.ch) d.openTheory(b.dataset.ch);
+    else if (b?.dataset.song) d.openSong(b.dataset.song);
+    else if (b?.dataset.hear) d.muteUntil(pluck(chordPositions(CHORD[b.dataset.hear]).map(midiOf), 0.05));
     else if (b) d.openSheets();
   };
 
   return {
     get busy() {
       return !!pos;
+    },
+    refresh() {
+      if (tab === 'vio') render();
     },
     show(t) {
       tab = t;

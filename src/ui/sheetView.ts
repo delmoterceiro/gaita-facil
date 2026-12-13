@@ -1,12 +1,15 @@
-// Aba Cifras: colar, guardar no aparelho e tocar com a cifra andando na tela.
+// Aba Músicas: as do curso, por módulo, e as cifras do usuário: colar, guardar no aparelho e tocar com a cifra andando na tela.
 import { CHORD } from '../guitar/chords';
-import { GUITAR_LESSONS } from '../guitar/lessons';
+import { GUITAR_LESSONS, GUITAR_MODULES } from '../guitar/lessons';
 import { SIZES, SPEEDS, addSheets, cleanSheet, fitSize, isChordLine, putSheet, readSheets, removeSheet, wrapSheet, type Sheet } from '../guitar/sheets';
+import { COURSE_SONGS } from '../guitar/courseSongs';
+import { GROUPS, beatTag, groupOf } from '../guitar/sheetGroups';
 import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
 import { isDone } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
+import { songButton } from './songStage';
 
 /** Pontos da tela por segundo, por nível de velocidade. */
 const PX_PER_SECOND = 5;
@@ -19,10 +22,11 @@ const plain = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]
 
 export interface SheetView {
   show(on: boolean): void;
+  refresh(): void;
   readonly isOpen: boolean;
 }
 
-export function createSheetView(progress: Progress): SheetView {
+export function createSheetView(progress: Progress, openSong: (id: string) => void): SheetView {
   const box = $<HTMLDialogElement>('sheet');
   const title = $<HTMLInputElement>('s-name');
   const text = $<HTMLTextAreaElement>('s-text');
@@ -45,7 +49,29 @@ export function createSheetView(progress: Progress): SheetView {
     if (!box.open) box.showModal();
   };
 
+  // ----- músicas do curso -----
+  function renderCourse(): void {
+    $('s-courselist').innerHTML = GUITAR_MODULES.map((m) => {
+      const list = COURSE_SONGS.filter((s) => s.module === m.id);
+      return list.length ? `<li><h3>Módulo ${escapeHtml(m.title)}</h3></li>` + list.map((s) => `<li>${songButton(s, progress)}</li>`).join('') : '';
+    }).join('');
+  }
+  $('s-courselist').onclick = (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-song]')?.dataset.song;
+    if (id) openSong(id);
+  };
+  function pickTab(mine: boolean): void {
+    $('s-course').setAttribute('aria-pressed', String(!mine));
+    $('s-mine').setAttribute('aria-pressed', String(mine));
+    $('s-coursebox').classList.toggle('hide', mine);
+    $('s-minebox').classList.toggle('hide', !mine);
+  }
+  $('s-course').onclick = () => pickTab(false);
+  $('s-mine').onclick = () => pickTab(true);
+
   // ----- lista -----
+  /** Grupos abertos; com busca ou filtro, todos abrem. */
+  const opened = new Set<number>();
   const infos = new Map<string, { text: string; info: SongInfo }>();
   const infoOf = (s: Sheet): SongInfo => {
     let x = infos.get(s.id);
@@ -79,19 +105,26 @@ export function createSheetView(progress: Progress): SheetView {
     const grade = $<HTMLSelectElement>('s-grade').value;
     const can = $<HTMLInputElement>('s-can').checked;
     const list = all
-      .map((s) => ({ s, info: infoOf(s) }))
+      .map((s) => ({ s, info: infoOf(s), group: groupOf(infoOf(s), s.text) }))
       .filter(({ s, info }) => (!grade || info.grade === Number(grade)) && (!can || (info.chords.length > 0 && !missing(info, known).length))
         && (!find || plain(s.title + ' ' + (s.artist ?? '')).includes(find) || info.chords.some((c) => plain(c.name) === find)))
       .sort((a, b) => a.s.title.localeCompare(b.s.title, 'pt-BR'));
-    $('s-list').innerHTML = GRADES.map((g, i) => {
-      const part = list.filter((x) => x.info.grade === i);
-      return part.length && `<li><h3>${g} (${part.length})</h3></li>` + part.map(({ s, info }) => {
+    const filtering = !!(find || grade || can);
+    $('s-list').innerHTML = GROUPS.map((g, i) => {
+      const part = list.filter((x) => x.group === i);
+      return part.length && `<li><details data-group="${i}"${filtering || opened.has(i) ? ' open' : ''}><summary>${escapeHtml(g)} (${part.length})</summary><ul class="slist">` + part.map(({ s, info }) => {
         const miss = missing(info, known);
         const state = !info.chords.length ? '' : !miss.length ? '<i class="ok">Você já consegue</i>' : `<i>Falta: ${escapeHtml(miss.slice(0, 4).join(', '))}${miss.length > 4 ? ` e mais ${miss.length - 4}` : ''}</i>`;
-        return `<li><button data-id="${s.id}"><b>${escapeHtml(s.title)}</b>${s.artist ? `<small>${escapeHtml(s.artist)}</small>` : ''}${state}</button></li>`;
-      }).join('');
+        return `<li><button data-id="${s.id}"><b>${escapeHtml(s.title)}</b>${s.artist ? `<small>${escapeHtml(s.artist)}</small>` : ''}<small>${GRADES[info.grade]}${beatTag(s.text) ? ' · batida ' + beatTag(s.text) : ''}</small>${state}</button></li>`;
+      }).join('') + '</ul></details></li>';
     }).filter(Boolean).join('') || (all.length ? '<li><p>Nenhuma música com esse filtro.</p></li>' : '');
   }
+  $('s-list').addEventListener('toggle', (e) => {
+    const t = e.target as HTMLDetailsElement;
+    if ($<HTMLInputElement>('s-find').value || $<HTMLSelectElement>('s-grade').value || $<HTMLInputElement>('s-can').checked) return;
+    if (t.open) opened.add(Number(t.dataset.group));
+    else opened.delete(Number(t.dataset.group));
+  }, true);
   $('s-find').oninput = $('s-grade').onchange = $('s-can').onchange = renderList;
   $('s-knownbtns').onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-chord]');
@@ -282,8 +315,10 @@ export function createSheetView(progress: Progress): SheetView {
     get isOpen() {
       return box.open;
     },
+    refresh: renderCourse,
     show(on) {
       if (!on) return;
+      renderCourse();
       learn();
       renderKnown();
       renderList();

@@ -43,7 +43,7 @@ describe('Mão direita', () => {
     for (const l of GUITAR_LESSONS) if (l.kind === 'notes') expect(rightHand(l)).toHaveLength(l.seq.length);
   });
   it('todas as casas das melodias cabem no desenho', () => {
-    for (const l of GUITAR_LESSONS) if (l.kind === 'notes' && !l.chords) for (const p of l.seq) expect(p.f).toBeLessThanOrEqual(4);
+    for (const l of GUITAR_LESSONS) if (l.kind === 'notes' && !l.chords) for (const p of l.seq) expect(p.f).toBeLessThanOrEqual(5);
     const y = (s: number): number => Number(fretboard({ s, f: 0 }, 'i').match(/class="open" cx="\d+" cy="(\d+)"/)![1]);
     expect(y(6)).toBeLessThan(y(1)); // a 1ª fica embaixo, perto do chão
   });

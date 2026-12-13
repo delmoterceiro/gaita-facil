@@ -36,7 +36,7 @@
   <nav role="tablist">
     <button role="tab" id="t-afi" data-m="afi" aria-selected="false">Afinador</button>
     <button role="tab" id="t-vio" data-m="vio" aria-selected="false">Lições</button>
-    <button role="tab" id="t-cif" data-m="cif" aria-selected="false">Cifras</button>
+    <button role="tab" id="t-cif" data-m="cif" aria-selected="false">Músicas</button>
     <button role="tab" id="t-det" data-m="det" aria-selected="true">Detector</button>
     <button role="tab" id="t-lic" data-m="lic" aria-selected="false">Lições</button>
     <button role="tab" id="t-mus" data-m="mus" aria-selected="false">Músicas</button>
@@ -90,6 +90,9 @@
 </section>
 
 <section class="wrap cifras hide" id="p-cif">
+  <div class="ctl two-tabs" role="group" aria-label="Que músicas ver"><button id="s-course" aria-pressed="true">Do curso</button><button id="s-mine" aria-pressed="false">Minhas cifras</button></div>
+  <div id="s-coursebox"><p class="read">Cada música aparece no módulo em que você já aprendeu todos os acordes e a batida dela. A letra e o acorde andam sozinhos.</p><ul class="slist" id="s-courselist"></ul></div>
+  <div id="s-minebox" class="hide">
   <p class="read" id="s-empty">Cole aqui as cifras da sua apostila ou do site em que você confia, ou abra uma lista pronta. Na hora de tocar, a cifra anda sozinha na tela.</p>
   <div class="ctl"><button class="main" id="s-new">Nova cifra</button><button id="s-open">Abrir lista</button></div>
   <p class="smsg" id="s-info" aria-live="polite"></p>
@@ -100,6 +103,7 @@
   </div>
   <ul class="slist" id="s-list"></ul>
   <p class="tip">As cifras ficam só neste aparelho e ninguém mais as vê. Para não perdê-las, faça uma cópia em Ajustes.</p>
+  </div>
 </section>
 
 <section class="wrap teo hide" id="teo">
@@ -248,6 +252,18 @@
   <div class="gnav on-rec"><button type="button" class="main" id="rc-stop">Parar</button></div>
   <div class="gnav on-review"><button type="button" id="rc-drop">Descartar</button><button type="button" class="main" id="rc-save">Salvar</button></div>
   <div class="gnav on-list"><button type="button" id="rc-close">Fechar</button><button type="button" class="main" id="rc-again">Gravar</button></div>
+</dialog>
+
+<dialog id="gsong" aria-labelledby="g-title">
+  <h2 id="g-title"></h2>
+  <p class="tip" id="g-info"></p>
+  <div class="board two" id="g-chords"></div>
+  <div class="gtop"><div class="seq vseq" id="g-beat"></div><span class="pulse wait hide" id="g-count" aria-hidden="true"></span></div>
+  <div class="glines" id="g-lines" tabindex="0" aria-label="Letra com acordes"></div>
+  <p class="smsg" id="g-msg" aria-live="polite"></p>
+  <div class="ctl gset" id="g-set"><button type="button" id="g-mel">Melodia</button><button type="button" id="g-gui">Violão</button><button type="button" id="g-bat">Bateria</button><label>Velocidade <select id="g-bpm"></select></label></div>
+  <div class="ctl gset hide" id="g-rate"><button type="button" class="main" id="g-yes">Sim, consegui</button><button type="button" id="g-no">Ainda não</button></div>
+  <div class="gnav"><button type="button" id="g-close">Fechar</button><button type="button" class="main" id="g-play"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Tocar</span></button></div>
 </dialog>
 
 <dialog id="sheet" aria-labelledby="s-title">

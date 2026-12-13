@@ -20,6 +20,7 @@ import { createTheoryView } from './theoryView';
 import { createGuide } from './guide';
 import { createGuitarView } from './guitarView';
 import { createSheetView } from './sheetView';
+import { createSongStage } from './songStage';
 import { setupBackup } from './backupView';
 import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
@@ -65,7 +66,11 @@ export function startApp(): void {
   }, () => mic.live, (t) => setMode(t), startMic);
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
 
-  const sheets = createSheetView(progress);
+  const stage = createSongStage(progress, () => {
+    guitar.refresh();
+    sheets.refresh();
+  });
+  const sheets = createSheetView(progress, stage.open);
   const guitar = createGuitarView(progress, {
     getTol: () => tol,
     muteUntil: (t) => (mute = t),
@@ -76,6 +81,7 @@ export function startApp(): void {
       window.scrollTo(0, 0);
     },
     openSheets: () => setMode('cif'),
+    openSong: stage.open,
   });
 
   // ----- gravador -----
@@ -195,7 +201,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen;
+  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || stage.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen;
   const updater = startUpdater(inUse);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
