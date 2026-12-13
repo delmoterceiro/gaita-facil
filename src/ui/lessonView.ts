@@ -27,7 +27,8 @@ import { createSongEditor } from './songEditor';
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
 /** Trechos curtos de música: pausa menor entre as repetições. */
-const DRILL_SECONDS = 3;
+/** Entre uma tentativa e outra. */
+const REPLAY_SECONDS = 3;
 const INTRO: Record<CourseItem['kind'], string> = {
   lesson: 'Toque o furo destacado e segure até ele ficar verde.',
   theory: 'Toque o exemplo para continuar.',
@@ -95,6 +96,8 @@ export function createLessonView(
   let countdown = 0;
   /** Vai recomeçar: a pauta já voltou ao início e espera a contagem. */
   let rewind = false;
+  /** Acabou a contagem: "Agora!" até a primeira nota. */
+  let goCue = false;
   let playingNote = -1;
   let melodyOn = false;
   /** Confere as notas no "No tempo"; `beatsNow` é a posição da música. */
@@ -177,6 +180,7 @@ export function createLessonView(
     item = course[i];
     stepIdx = 0;
     stepDone = false;
+    goCue = false;
     // lição já concluída: refazer exige novos acertos
     if (counted() && hits() >= HITS_TO_PASS) progress.hits[item.id] = 0;
     remember(item.id);
@@ -192,6 +196,7 @@ export function createLessonView(
   }
 
   function restart(): void {
+    goCue = false;
     stopCountdown();
     player.stop();
     coach.restart();
@@ -206,6 +211,7 @@ export function createLessonView(
   function stopCountdown(): void {
     clearInterval(countdown);
     countdown = 0;
+    if (rewind) showCount(0);
     rewind = false;
     $('lrepeat').classList.add('hide');
   }
@@ -222,10 +228,26 @@ export function createLessonView(
   }
 
   /** Volta a pauta ao início já durante a contagem, para o aluno se preparar. */
-  function replay(text: (n: number) => string, seconds: number): void {
+  function replay(text: string): void {
     rewind = true;
     render();
-    countTo(text, seconds, restart);
+    showCount(REPLAY_SECONDS);
+    countTo((n) => {
+      showCount(n);
+      return text;
+    }, REPLAY_SECONDS, () => {
+      restart();
+      goCue = true;
+      render();
+    });
+  }
+
+  /** Número grande da contagem; 0 = tira. */
+  function showCount(n: number): void {
+    document.body.classList.toggle('waiting', n > 0);
+    $('pulse').classList.toggle('hide', !n);
+    $('pulse').classList.toggle('wait', n > 0);
+    if (n) $('pulse').textContent = String(n);
   }
 
   function finishItem(text: string, seconds = NEXT_SECONDS): void {
@@ -254,7 +276,7 @@ export function createLessonView(
       saveProgress(progress);
       render();
       if (hits() >= HITS_TO_PASS) return finishItem('Trecho dominado!');
-      return replay((s) => `Boa! Acerto ${hits()} de ${HITS_TO_PASS}. De novo em ${s}…`, DRILL_SECONDS);
+      return replay(`Boa! Acerto ${hits()} de ${HITS_TO_PASS}.`);
     }
     const old = recordLesson(progress, item.id, seconds);
     progress.hits[item.id] = hits() + 1;
@@ -263,7 +285,7 @@ export function createLessonView(
     const result = `${secs(seconds)}.${record}`;
     render();
     if (hits() >= HITS_TO_PASS) return finishItem(`Lição concluída! ${result}`);
-    replay((s) => `Pronto! ${result} Acerto ${hits()} de ${HITS_TO_PASS}. Recomeça em ${s}…`, NEXT_SECONDS);
+    replay(`Pronto! ${result} Acerto ${hits()} de ${HITS_TO_PASS}.`);
   }
 
   // ----- tela -----
@@ -287,10 +309,12 @@ export function createLessonView(
   function instruct(hole: string | undefined, done: boolean): void {
     const draw = !!hole?.startsWith('-');
     const el = $('inst');
-    el.dataset.air = hole && !done ? (draw ? 'draw' : 'blow') : done ? 'ok' : '';
-    el.textContent = done ? 'Muito bem!'
+    el.dataset.air = rewind || (melodyOn && player.playing && item.kind === 'theory') ? '' : hole && !done ? (draw ? 'draw' : 'blow') : done ? 'ok' : '';
+    el.textContent = rewind ? 'Espere…'
+      : done ? 'Muito bem!'
       : player.playing && playingNote < 0 ? 'Espere…'
-      : hole ? `${draw ? 'Aspire' : 'Sopre'} o ${hole.replace('-', '')}`
+      : player.playing && melodyOn && item.kind === 'theory' ? 'Só ouça'
+      : hole ? `${goCue ? 'Agora! ' : ''}${draw ? 'Aspire' : 'Sopre'} o ${hole.replace('-', '')}`
       : player.playing ? 'Só ouça' : 'Siga o pulso';
   }
 
@@ -465,8 +489,10 @@ export function createLessonView(
       const at = stepIdx;
       stepDone = false;
       // o som da batida sai sempre aqui: nesta prática o microfone não confere nada
-      return run(s, 60, { melody: false, click: true, countIn: s.countIn }, s.cue, (ended) => {
-        if (ended && at === stepIdx) stepDone = true;
+      return run(s, 60, { melody: !!s.melody, click: true, countIn: s.countIn }, s.cue, (ended) => {
+        if (!ended || at !== stepIdx) return;
+        stepDone = true;
+        setTimeout(() => $('tp-step').scrollIntoView({ block: 'nearest' }));
       });
     }
     if (item.kind === 'drill') return run(item, 60, { melody: true, click: false, countIn: false }, 'Ouça…');
@@ -478,7 +504,7 @@ export function createLessonView(
   $('tp-step').onclick = () => {
     const steps = practice();
     if (!steps) return;
-    if (stepIdx === steps.length - 1) return finishItem('Agora você já sabe seguir o pulso!', THEORY_SECONDS);
+    if (stepIdx === steps.length - 1) return finishItem(item.kind === 'theory' && item.theory.done ? item.theory.done : 'Muito bem!', THEORY_SECONDS);
     stepIdx++;
     stepDone = false;
     say(intro());
@@ -740,6 +766,7 @@ export function createLessonView(
         ? coach.sound({ midi, cents, diagnosis: d, dt, tol: getTol(), now: performance.now(), dip })
         : coach.silence(dt, sticky);
       $('tp-bar').style.width = Math.min(100, (coach.state.hold / LESSON_HOLD_MS) * 100) + '%';
+      if (ev) goCue = false;
       if (ev?.type === 'done') {
         render();
         return onDone(ev.seconds);

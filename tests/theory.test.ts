@@ -26,7 +26,10 @@ describe('Capítulos de teoria', () => {
     for (const { exercise: e } of CHAPTERS) {
       const holes = e.kind === 'seq' ? e.seq : e.kind === 'pulse' ? e.bars.flat().map((n) => n.hole) : 'hole' in e ? [e.hole] : [];
       for (const h of holes.filter(Boolean)) expect(Math.abs(Number(h)) >= 4 && Math.abs(Number(h)) <= 7).toBe(true);
-      if (e.kind === 'pulse') for (const b of e.bars) expect(b.reduce((a, n) => a + n.beats, 0)).toBe(4);
+      if (e.kind !== 'pulse') continue;
+      const sums = e.bars.map((b) => b.reduce((a, n) => a + n.beats, 0));
+      if (sums[0] < 4) sums.push(sums.shift()! + sums.pop()!); // entrada antes do tempo 1
+      for (const s of sums) expect(s).toBe(4);
     }
   });
 

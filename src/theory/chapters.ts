@@ -169,6 +169,24 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
         ],
         exercise: { kind: 'pulse', task: 'Toque o 4 três vezes e fique em silêncio na quarta batida.', bars: [1, 2].map(() => [...bar('4 4 4'), { hole: '', beats: 1 }]) },
       },
+      {
+        id: '3.5', title: 'Nota pontuada',
+        text: 'O ponto ao lado da nota aumenta a duração pela metade: 1 batida vira 1 e meia, e 2 viram 3. Depois da nota de 1 e meia costuma vir uma colcheia, que completa as duas batidas.',
+        examples: [{ label: 'Tááá-a, tá, tá, tá', click: true, notes: [1.5, 0.5, 1, 1].map((beats) => ({ midi: 72, beats })) }],
+        exercise: { kind: 'pulse', task: 'Segure a primeira até passar do 2; a curta entra no "e".', bars: [bar('4:1.5 4:0.5 4 4'), bar('4:1.5 4:0.5 4 4')] },
+      },
+      {
+        id: '3.6', title: 'Antes do tempo 1',
+        text: 'Algumas músicas começam antes do primeiro 1, com uma ou mais notas de entrada. O nome disso é anacruse. O primeiro compasso fica incompleto, e o último costuma devolver o que faltou.',
+        examples: [{ label: 'Uma nota de entrada', click: false, notes: [{ midi: 72, beats: 1 }, ...run([76, 76, 76, 76]), { midi: 72, beats: 3 }] }],
+        exercise: { kind: 'pulse', task: 'A primeira nota entra no 4 da contagem.', bars: [bar('4'), bar('5 5 5 5'), bar('4:3')] },
+      },
+      {
+        id: '3.7', title: 'Fora da batida',
+        text: 'Síncope é a nota que entra entre duas batidas e continua soando por cima da seguinte. Ela dá o balanço do samba e de muitas cantigas brasileiras. O pé marca a batida; a nota passa por cima.',
+        examples: [{ label: 'Tá, tááá, tá', click: true, notes: [0.5, 1, 0.5, 2].map((beats) => ({ midi: 72, beats })) }],
+        exercise: { kind: 'pulse', task: 'Bata o pé na batida e toque: curta, longa, curta, longa.', bars: [bar('4:0.5 4 4:0.5 4:2'), bar('4:0.5 4 4:0.5 4:2')] },
+      },
     ],
   },
 ];
@@ -180,5 +198,9 @@ export const LESSON_NOTES: Record<string, { skill: string; chapter: string }> = 
   l1: { skill: 'trocar sopro e aspiração no mesmo furo. De 4 a -4 há um tom.', chapter: '2.3' },
   l2: { skill: 'andar um furo alternando o ar. De 5 a -5 há só um semitom.', chapter: '2.2' },
   l3: { skill: 'subir e descer sem parar, do grave ao agudo e de volta.', chapter: '1.1' },
+  r1: { skill: 'dar a mesma duração a todas as notas.', chapter: '3.2' },
+  r4: { skill: 'contar o silêncio sem perder a batida.', chapter: '3.4' },
+  r5: { skill: 'encaixar duas notas numa batida.', chapter: '3.3' },
+  r6: { skill: 'segurar a nota além da batida e soltar a curta na hora.', chapter: '3.5' },
   l4: { skill: 'tocar a escala inteira, com duas aspiradas seguidas (-6 e -7).', chapter: '2.5' },
 };

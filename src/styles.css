@@ -83,6 +83,9 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .pulse{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);font:800 22px Outfit,sans-serif}
 .pulse[data-beat="1"]{background:var(--ink);color:#fff}
 .pulse.wait{border-color:var(--mut);background:none;color:var(--mut)}
+/* contagem do recomeço: a próxima nota aparece, mas ainda não pede para tocar */
+.waiting #pulse{width:64px;height:64px;font-size:34px;color:var(--ink);border-color:var(--ink)}
+.waiting .harp .num:is(.blow,.draw),.waiting .harp .tgt,.waiting #staff .track{opacity:.45}
 
 /* Detector */
 .stage{text-align:center}
@@ -114,6 +117,7 @@ body:not([data-mode=det]):not([data-mode=can]) .stage{display:none}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .ctl label{display:flex;align-items:center;gap:8px;font-size:15px}
 .lact{justify-content:center}
+#tp-step{scroll-margin-bottom:calc(var(--dock) + 12px)}
 .check{min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--ink)}
 .msg{margin:6px 0}

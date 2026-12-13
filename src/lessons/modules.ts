@@ -1,6 +1,7 @@
 // Módulos do curso, além do primeiro: ritmo, gaita inteira, som e expressão, ouvido e criação.
 import { COURSE, bar, songHoles, type CourseItem, type Song, type SongNote } from './course';
 import { FREE_SONGS } from './songs';
+import { RHYTHM_THEORY } from './rhythmTheory';
 import { bend, chord, echo, findNote, holdSteady, improvise, legato, softLoud, vibrato, type SkillSession } from './skills';
 
 export interface Module {
@@ -19,21 +20,30 @@ const skill = (id: string, label: string, text: string, make: () => SkillSession
 const song = (s: Song): CourseItem => ({ kind: 'song', id: s.id, label: 'Canção · ' + s.title, seq: songHoles(s), song: s });
 const free = (id: string): CourseItem => song(FREE_SONGS.find((s) => s.id === id)!);
 
+const about = (id: string): CourseItem => {
+  const t = RHYTHM_THEORY.find((x) => x.id === id)!;
+  return { kind: 'theory', id, label: 'Teoria · ' + t.title, seq: [], theory: t };
+};
+
 const RHYTHM: CourseItem[] = [
+  about('rt1'),
   rhythm('r1', '1 · Uma batida', 'Cada nota dura uma batida. Separe as notas com a língua, como em "tá, tá, tá, tá". Toque em "Ouvir" e depois em "No tempo".',
     [bar('4 4 4 4'), bar('4 4 4 4')]),
   rhythm('r2', '2 · Duas batidas', 'Agora cada nota dura duas batidas. Segure enquanto conta "um, dois" e só então toque a próxima.',
     [bar('4:2 4:2'), bar('4:2 4:2')]),
   rhythm('r3', '3 · Misturando 1 e 2', 'Duas notas curtas e uma longa: "tá, tá, tááá". A barrinha atrás da nota mostra quanto ela dura.',
     [bar('4 4 4:2'), bar('4 4 4:2'), bar('4:2 4 4'), bar('4:4')]),
+  about('rt2'),
   rhythm('r4', '4 · Pausa', 'Pausa é silêncio contado. Pare o ar, mas continue contando por dentro.',
     [bar('4 4 4 r'), bar('4 r 4 r'), bar('4 4 4 r')]),
   rhythm('r5', '5 · Meia batida', 'Duas notas na mesma batida: conte "um-e, dois-e". Use a língua: "tá-tá".',
     [bar('4 4 4:0.5 4:0.5 4'), bar('4 4 4:0.5 4:0.5 4')]),
+  about('rt3'),
   rhythm('r6', '6 · Nota pontuada', 'O ponto aumenta a nota pela metade: uma batida e meia, e logo uma curtinha. "Tááá-a, tá".',
     [bar('4:1.5 4:0.5 4 4'), bar('4:1.5 4:0.5 4:2')]),
   rhythm('r7', '7 · Trocando o ar no tempo', 'O mesmo ritmo, agora alternando 4 e -4. A troca do ar acontece junto com a batida.',
     [bar('4 -4 4 -4'), bar('4:2 -4:2'), bar('4 -4 4:0.5 -4:0.5 4')]),
+  about('rt4'),
   rhythm('r8', '8 · Juntando tudo', 'Curtas, longas, pausa e ponto, em dois furos. Comece em 45 se parecer rápido.',
     [bar('4:1.5 -4:0.5 5 r'), bar('5:0.5 -4:0.5 4 -4:2'), bar('4:1.5 -4:0.5 5 r'), bar('5 -4 4:2')]),
 ];

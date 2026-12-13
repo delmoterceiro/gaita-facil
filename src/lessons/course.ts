@@ -12,6 +12,8 @@ export interface Theory {
   seq: string[];
   /** Prática guiada pelo pulso, no lugar do exemplo conferido pelo microfone. */
   practice?: PracticeStep[];
+  /** Mensagem ao concluir a prática. */
+  done?: string;
 }
 
 export interface PracticeStep {
@@ -20,6 +22,10 @@ export interface PracticeStep {
   cue: string;
   /** false: começa direto, sem "espere". */
   countIn: boolean;
+  /** Toca também a melodia: passo só para ouvir. */
+  melody?: boolean;
+  /** Batidas por compasso (padrão 4). */
+  meter?: number;
   bars: SongNote[][];
 }
 
@@ -69,7 +75,7 @@ export const THEORY: Theory[] = [
     text: 'Cada furo tem sua nota. 4, -4, 5, -5 e 6 são Dó, Ré, Mi, Fá e Sol. Toque pensando no nome de cada uma.' },
   { id: 't3', title: 'Pulso e duração', seq: ['5', '5', '-5', '6'],
     text: 'A música tem uma batida regular, o pulso. Algumas notas duram uma batida; outras duram mais. Bata o pé e toque uma nota por batida.' },
-  { id: 'tm', title: 'Como usar o metrônomo', seq: [],
+  { id: 'tm', title: 'Como usar o metrônomo', seq: [], done: 'Agora você já sabe seguir o pulso!',
     text: 'O metrônomo marca batidas iguais: 1, 2, 3, 4, e de novo. Os quatro primeiros números são só para esperar. Comece a tocar no 1 seguinte.',
     practice: [
       { text: 'Passo 1 de 3: só ouça e bata o pé a cada número.', cue: 'Bata o pé: 1, 2, 3, 4.', countIn: false, bars: [silentBar, silentBar] },
