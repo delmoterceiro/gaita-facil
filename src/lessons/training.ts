@@ -24,6 +24,7 @@ export const TRAINING_SONGS: Song[] = [
 const BARS_PER_PHRASE = 2;
 /** Música longa: frases maiores, para o treino não ter etapas demais. */
 const LONG_SONG = 12;
+const VERY_LONG_SONG = 25;
 const MAX_PASSAGES = 4;
 const holeNumber = (h: string): number => Math.abs(Number(h));
 const isDraw = (h: string): boolean => h.startsWith('-');
@@ -55,7 +56,7 @@ export function hardPassages(seq: string[]): string[][] {
 
 /** Divide a música em frases. */
 export function phrasesOf(song: Song): SongNote[][][] {
-  const size = song.bars.length > LONG_SONG ? BARS_PER_PHRASE * 2 : BARS_PER_PHRASE;
+  const size = BARS_PER_PHRASE * (song.bars.length > VERY_LONG_SONG ? 4 : song.bars.length > LONG_SONG ? 2 : 1);
   const out: SongNote[][][] = [];
   // compasso incompleto do início não conta
   const pickup = beats(song.bars[0]) < (song.meter ?? BEATS_PER_BAR) ? 1 : 0;

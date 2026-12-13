@@ -47,6 +47,7 @@ export function parseSong(text: string, meter = BEATS_PER_BAR): Parsed {
       continue;
     }
     const m = /^(?:\+?(-?\d+)|[pr])(?::(\d*[.,]?\d+))?$/i.exec(w);
+    if (!m && /\p{L}{3}/u.test(text)) return fail('Aqui vão só os números dos furos. Para achar a melodia, toque em "Cantar e achar os furos".');
     if (!m) return fail(/^-?\d+'/.test(w) ? `"${w}" é um bend, que ainda não vale aqui.` : `Não entendi "${w}".`);
     const hole = m[1] ?? '';
     if (hole && !(hole in HOLE_TO_MIDI)) return fail(`O furo "${hole}" não existe: vão de 1 a 10.`);

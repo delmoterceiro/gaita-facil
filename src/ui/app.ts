@@ -13,6 +13,7 @@ import { Mic, MIC_MESSAGES, type MicError } from '../audio/mic';
 import { playTone } from '../audio/tone';
 import { LagMeter } from '../audio/latency';
 import { onInstallable } from './install';
+import { startUpdater, versionText } from './update';
 import { $, setLabel } from './dom';
 import { createLessonView } from './lessonView';
 import { createTheoryView } from './theoryView';
@@ -91,7 +92,10 @@ export function startApp(): void {
   }
   document.querySelectorAll<HTMLButtonElement>('nav button').forEach((b) => (b.onclick = () => setMode(b.dataset.m as Mode)));
   const cfg = $<HTMLDialogElement>('cfg');
-  $('gear').onclick = () => cfg.showModal();
+  $('gear').onclick = () => {
+    $('updmsg').textContent = versionText() + '.';
+    cfg.showModal();
+  };
   $('cfgguide').onclick = () => {
     cfg.close();
     openGuide(false);
@@ -116,6 +120,15 @@ export function startApp(): void {
         ? 'Não ouvi os bipes com clareza. Aumente o volume, tire o fone e tente num lugar silencioso.'
         : `Pronto: ${Math.round(lag * 1000)} milésimos de segundo. O "No tempo" já desconta isso.`;
     });
+  };
+  // ----- atualização -----
+  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || $<HTMLDialogElement>('editor').open);
+  $('updbtn').onclick = async () => {
+    $('updmsg').textContent = 'Procurando…';
+    const r = await updater.check();
+    $('updmsg').textContent = r === 'updating' ? 'Atualizando… o app vai reabrir sozinho.'
+      : r === 'offline' ? 'Sem internet. Tente mais tarde.'
+      : `Você já está na mais nova. ${versionText()}.`;
   };
   onInstallable((ask) => {
     $('install').classList.toggle('hide', !ask);

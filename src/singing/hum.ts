@@ -49,8 +49,7 @@ export function sungNotes(frames: HumFrame[]): SungNote[] {
   const close = (end: number): void => {
     if (seg.length && end - seg[0].t >= MIN_NOTE_MS) {
       // o começo costuma escorregar até a nota
-      const from = seg[0].t + (end - seg[0].t) * 0.3;
-      notes.push({ m: median(seg.filter((x) => x.t >= from).map((x) => x.m)), start: seg[0].t, end });
+      notes.push({ m: median(seg.slice(Math.floor(seg.length * 0.3)).map((x) => x.m)), start: seg[0].t, end });
     }
     seg = [];
   };

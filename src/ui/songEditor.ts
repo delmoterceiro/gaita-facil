@@ -103,6 +103,8 @@ export function createSongEditor(h: {
     if (!text.value.trim()) humKey = undefined;
     const r = humToHoles(frames, humKey);
     if (!r) return say('Não ouvi notas claras. Chegue mais perto do microfone e cante mais devagar.', true);
+    if (humKey && r.doubtful.length > r.notes / 2)
+      return say('Esta frase saiu em outro tom. Toque em Ouvir para lembrar a anterior e cante de novo, na mesma altura.', true);
     const back = { text: text.value, at: text.selectionStart, key: humKey };
     insert(r.text);
     humKey = r.key;

@@ -7,9 +7,11 @@ const base = process.env.BASE_PATH ?? '/gaita-facil/';
 
 export default defineConfig({
   base,
+  define: { __BUILT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // quem registra é src/ui/update.ts
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Gaita Fácil',
@@ -31,6 +33,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: 'index.html',
       },

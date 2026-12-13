@@ -99,6 +99,8 @@ export function createLessonView(
   let melodyOn = false;
   /** Confere as notas no "No tempo"; `beatsNow` é a posição da música. */
   let judge: TimingJudge | null = null;
+  /** Parou pelo botão: mostra o que já foi conferido. */
+  let stopTapped = false;
   let beatsNow = 0;
   /** Passo atual da prática guiada e se ele já foi tocado. */
   let stepIdx = 0;
@@ -482,7 +484,12 @@ export function createLessonView(
     say(intro());
     render();
   };
-  $('tempo').onclick = () => (player.playing && !melodyOn ? player.stop() : playSong(false));
+  $('tempo').onclick = () => {
+    if (!player.playing || melodyOn) return playSong(false);
+    stopTapped = true;
+    player.stop();
+    stopTapped = false;
+  };
 
   /** Toca a frase escondida ou os acordes para improvisar. */
   function playEar(): void {
@@ -518,20 +525,25 @@ export function createLessonView(
     run(song, bpm, { melody, click, countIn: !melody }, melody ? 'Ouça a canção e acompanhe a letra…' : CUE_PLAY, melody ? undefined : reportTiming);
   }
 
-  /** Fim do "No tempo": a música inteira com o que foi acertado. */
+  /** Fim do "No tempo", ou parada pelo botão: as notas com o que foi acertado. */
   function reportTiming(ended: boolean): string | null | void {
     const j = judge;
     judge = null;
-    if (!ended || !j || (item.kind !== 'song' && item.kind !== 'rhythm')) return;
-    j.settle(Infinity);
+    if ((!ended && !stopTapped) || !j || (item.kind !== 'song' && item.kind !== 'rhythm')) return;
+    if (ended) j.settle(Infinity);
     const { right, total } = j.score();
-    if (!total) return;
+    // nada conferido: só se explica no fim, quando era para haver resultado
+    if (!total) return ended ? (micLive() ? 'Não ouvi a gaita. Veja se o microfone está ligado e toque mais perto.' : 'Sem resultado: ligue o microfone para o app conferir as notas.') : undefined;
     const all = right === total;
     const chip = (n: SongNote, k: number): string => noteChip(n, j.marks[k] === null ? 'skip' : j.marks[k] ? 'ok' : 'miss');
     $('r-lic').innerHTML =
-      `<b>No tempo: acertou ${right} de ${total}.</b>` +
-      `<div class="seq timed">${currentBars().flat().map(chip).join('')}</div>` +
+      `<b>${ended ? 'No tempo' : 'Até onde você tocou'}: acertou ${right} de ${total}.</b>` +
+      `<div class="seq timed">${currentBars().flat().map(chip).slice(0, ended ? undefined : j.marks.findLastIndex((m) => m !== null) + 1).join('')}</div>` +
       (all ? '' : `<p>O que aconteceu: ${summarize(j.reasons)}.</p>`);
+    if (!ended) {
+      showReport();
+      return `Você parou antes do fim: acertou ${right} de ${total}.`;
+    }
     if (item.kind === 'rhythm') {
       if (right / total < RHYTHM_PASS) {
         showReport();
