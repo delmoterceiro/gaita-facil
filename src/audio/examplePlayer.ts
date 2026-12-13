@@ -1,5 +1,6 @@
 // Toca os exemplos da Teoria: notas com volume, timbre, pausa e batida.
 import { getAudioContext } from './context';
+import { beep, silence, string } from './voice';
 import { midiToFreq } from '../detection/pitch';
 import type { Example } from '../theory/chapters';
 
@@ -20,45 +21,24 @@ export class ExamplePlayer {
     const t0 = ac.currentTime + 0.1;
     let at = 0;
     for (const n of ex.notes) {
-      if (n.midi !== null) this.tone(ac, n.wave ?? 'triangle', midiToFreq(n.midi), t0 + at * spb, n.beats * spb * 0.85, n.vol ?? 0.3);
-      for (const m of n.chord ?? []) this.tone(ac, 'triangle', midiToFreq(m), t0 + at * spb, n.beats * spb * 0.95, 0.1);
+      const start = t0 + at * spb;
+      const dur = n.beats * spb;
+      if (n.midi !== null) this.nodes.push(ex.guitar ? string(ac, n.midi, start, dur + 0.8, 0.3) : beep(ac, n.wave ?? 'triangle', midiToFreq(n.midi), start, dur * 0.85, n.vol ?? 0.3));
+      // no violão, a mão passa pelas cordas: uma logo depois da outra
+      (n.chord ?? []).forEach((m, k) => this.nodes.push(ex.guitar ? string(ac, m, start + k * 0.02, dur, 0.1) : beep(ac, 'triangle', midiToFreq(m), start, dur * 0.95, 0.1)));
       this.timers.push(window.setTimeout(() => onNote(n.midi), (0.1 + at * spb) * 1000));
       at += n.beats;
     }
-    if (ex.click) for (let b = 0; b < at; b++) this.tone(ac, 'square', b % 4 ? 900 : 1300, t0 + b * spb, 0.05, 0.06);
+    if (ex.click) for (let b = 0; b < at; b++) this.nodes.push(beep(ac, 'square', b % 4 ? 900 : 1300, t0 + b * spb, 0.05, 0.06));
     this.timers.push(window.setTimeout(() => this.stop(), (0.2 + at * spb) * 1000));
   }
 
   stop(): void {
     this.timers.forEach(clearTimeout);
-    for (const o of this.nodes) {
-      try {
-        o.stop();
-      } catch {
-        /* já parou */
-      }
-      o.disconnect();
-    }
+    silence(this.nodes);
     this.timers = [];
-    this.nodes = [];
     const end = this.onEnd;
     this.onEnd = null;
     end?.();
-  }
-
-  private tone(ac: AudioContext, wave: OscillatorType, freq: number, at: number, dur: number, vol: number): void {
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    const edge = Math.min(0.03, dur / 3);
-    o.type = wave;
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(vol, at + edge);
-    g.gain.setValueAtTime(vol, at + dur - edge);
-    g.gain.linearRampToValueAtTime(0, at + dur);
-    o.connect(g).connect(ac.destination);
-    o.start(at);
-    o.stop(at + dur);
-    this.nodes.push(o);
   }
 }

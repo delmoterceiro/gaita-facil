@@ -26,7 +26,6 @@ import { createSongEditor } from './songEditor';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
-/** Trechos curtos de música: pausa menor entre as repetições. */
 /** Entre uma tentativa e outra. */
 const REPLAY_SECONDS = 3;
 const INTRO: Record<CourseItem['kind'], string> = {
@@ -573,7 +572,7 @@ export function createLessonView(
     if (item.kind === 'rhythm') {
       if (right / total < RHYTHM_PASS) {
         showReport();
-        return `${right} de ${total}. ${all ? '' : 'Mais usual: ' + summarize(j.reasons).split(' · ')[0].split(':')[0] + '. '}Tente de novo.`;
+        return `${right} de ${total}. ${all ? '' : 'O mais comum: ' + summarize(j.reasons).split(' · ')[0].split(':')[0] + '. '}Tente de novo.`;
       }
       progress.hits[item.id] = 1;
       saveProgress(progress);

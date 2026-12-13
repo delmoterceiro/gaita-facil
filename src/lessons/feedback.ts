@@ -67,9 +67,6 @@ export function hintText(hole: string, d: Diagnosis | null): string | null {
   return `Saiu ${noteName(d.midi)}${played === '—' ? '' : ` (furo ${played})`}. O alvo é o ${hole} (${noteName(HOLE_TO_MIDI[hole])}).`;
 }
 
-export const lessonHint = (b: ArrayLike<number>, sr: number, hole: string, f: number, tol: number): string | null =>
-  hintText(hole, diagnose(b, sr, hole, f, tol));
-
 /** Evita que a mensagem pisque: só libera um motivo que persiste. */
 export class HintFilter {
   private key = '';

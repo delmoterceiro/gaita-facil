@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS, LESSON_HOLD_MS, lessonFrame, newLessonState } from '../src/lessons/lessons';
+import { LESSONS, LESSON_HOLD_MS, lessonFrame, newSequence } from '../src/lessons/lessons';
 import { SING_HOLD_MS, newSingState, singFrame } from '../src/singing/singing';
 import { loadProgress, recordLesson, saveProgress } from '../src/storage';
 
@@ -17,7 +17,7 @@ function memoryStorage(): Storage {
 
 describe('Lição ao vivo', () => {
   it('avança depois de segurar a nota certa e termina a lição', () => {
-    const s = newLessonState(0); // 4 -4 4 -4
+    const s = newSequence(LESSONS[0].seq); // 4 -4 4 -4
     const midis = [72, 74, 72, 74];
     let now = 1000;
     let last = null;
@@ -32,7 +32,7 @@ describe('Lição ao vivo', () => {
   });
 
   it('não avança com a nota errada ou desafinada demais', () => {
-    const s = newLessonState(0);
+    const s = newSequence(LESSONS[0].seq);
     for (let i = 0; i < 100; i++) lessonFrame(s, 74, 0, 16, 30, i * 16);
     for (let i = 0; i < 100; i++) lessonFrame(s, 72, 45, 16, 30, i * 16);
     expect(s.step).toBe(0);

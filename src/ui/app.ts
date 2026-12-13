@@ -1,4 +1,4 @@
-// Interface: liga os módulos de detecção, gaita, lições e canto à página.
+// Interface: liga os módulos de detecção, gaita, violão, teoria e canto à página.
 import { fullName, holeOf, noteName } from '../harmonica/harmonica';
 import { yin } from '../detection/yin';
 import { MedianSmoother, SteadyNote, midiToFreq, toNote } from '../detection/pitch';
@@ -19,18 +19,22 @@ import { createLessonView } from './lessonView';
 import { createTheoryView } from './theoryView';
 import { createGuide } from './guide';
 import { createGuitarView } from './guitarView';
+import { createSheetView } from './sheetView';
+import { setupBackup } from './backupView';
 import { createRecorderView } from './recorderView';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
 import { buildHarp, highlightHarp } from './harp';
 import { createStaff } from './staff';
 
-type Mode = 'det' | 'lic' | 'mus' | 'teo' | 'can' | 'afi' | 'vio';
+type Mode = 'det' | 'lic' | 'mus' | 'teo' | 'can' | 'afi' | 'vio' | 'cif';
+/** Instrumento aberto, ou só a teoria. */
+type Place = Inst | 'teoria';
 /** A aba Canto está guardada: mude para true para mostrá-la de novo. */
 const SHOW_SINGING = false;
 const MODES: Mode[] = ['det', 'lic', 'mus', 'teo', ...(SHOW_SINGING ? (['can'] as const) : [])];
-const GUITAR_MODES: Mode[] = ['afi', 'vio', 'teo'];
-const PANEL: Record<Mode, string> = { afi: 'p-afi', vio: 'p-vio', det: 'p-det', lic: 'p-lic', mus: 'p-lic', teo: 'teo', can: 'p-can' };
+const GUITAR_MODES: Mode[] = ['afi', 'vio', 'cif', 'teo'];
+const PANEL: Record<Mode, string> = { afi: 'p-afi', vio: 'p-vio', cif: 'p-cif', det: 'p-det', lic: 'p-lic', mus: 'p-lic', teo: 'teo', can: 'p-can' };
 const LIVE_FMIN = 70;
 
 export function startApp(): void {
@@ -42,7 +46,7 @@ export function startApp(): void {
   const dips = new DipDetector();
 
   let mode: Mode = 'det';
-  let tol = 30;
+  let tol = progress.tol ?? 30;
   let raf = 0;
   let last = 0;
   let mute = 0;
@@ -60,7 +64,18 @@ export function startApp(): void {
   }, () => mic.live, (t) => setMode(t), startMic);
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
 
-  const guitar = createGuitarView(progress, () => tol, (t) => (mute = t), () => mic.live);
+  const sheets = createSheetView(progress);
+  const guitar = createGuitarView(progress, {
+    getTol: () => tol,
+    muteUntil: (t) => (mute = t),
+    micLive: () => mic.live,
+    openTheory(id) {
+      setMode('teo');
+      theory.openFrom(id, () => setMode('vio'));
+      window.scrollTo(0, 0);
+    },
+    openSheets: () => setMode('cif'),
+  });
 
   // ----- gravador -----
   const recorder = createRecorderView({
@@ -104,6 +119,7 @@ export function startApp(): void {
     document.body.dataset.mode = m;
     theory.show(m === 'teo');
     guitar.show(m === 'afi' || m === 'vio' ? m : null);
+    sheets.show(m === 'cif');
     lesson.show(m === 'lic' || m === 'mus' ? m : null);
     renderSing();
   }
@@ -111,27 +127,31 @@ export function startApp(): void {
   // ----- instrumento -----
   const home = $<HTMLDialogElement>('home');
   let first = firstUse;
-  function setInst(i: Inst, m: Mode): void {
-    if (progress.inst !== i) {
+  let place: Place | null = null;
+  function setInst(i: Place, m: Mode): void {
+    place = i;
+    if (i === 'teoria') {
+      if (mic.live) stopMic();
+    } else if (progress.inst !== i) {
       progress.inst = i;
       saveProgress(progress);
     }
     document.body.dataset.inst = i;
-    const name = INST_NAME[i];
+    const name = i === 'teoria' ? 'Teoria' : INST_NAME[i];
     $('inst-sw').querySelector('span')!.textContent = name;
-    $('inst-sw').setAttribute('aria-label', `${name}. Trocar de instrumento`);
-    theory.forGuitar(i === 'violao');
+    $('inst-sw').setAttribute('aria-label', `${name}. Voltar à escolha`);
+    theory.setArea(i === 'teoria' ? 'comum' : i);
     setMode(m);
   }
   $('inst-sw').onclick = () => home.showModal();
   home.oncancel = (e) => {
-    if (!progress.inst) e.preventDefault(); // na primeira vez é preciso escolher
+    if (!place) e.preventDefault(); // na primeira vez é preciso escolher
   };
   home.querySelectorAll<HTMLElement>('[data-inst]').forEach((b) => {
     b.onclick = () => {
-      const i = b.dataset.inst as Inst;
+      const i = b.dataset.inst as Place;
       home.close();
-      if (i !== progress.inst) setInst(i, i === 'violao' ? (progress.at.vio ? 'vio' : 'afi') : first ? 'det' : 'lic');
+      if (i !== place) setInst(i, i === 'teoria' ? 'teo' : i === 'violao' ? (progress.at.vio ? 'vio' : 'afi') : first ? 'det' : 'lic');
       if (i === 'gaita' && first) {
         first = false;
         openGuide(true);
@@ -150,7 +170,12 @@ export function startApp(): void {
   };
   $('cfgclose').onclick = () => cfg.close();
   cfg.onclick = (e) => e.target === cfg && cfg.close(); // toque fora fecha
-  $<HTMLSelectElement>('tol').onchange = (e) => (tol = Number((e.target as HTMLSelectElement).value));
+  $<HTMLSelectElement>('tol').value = String(tol);
+  $<HTMLSelectElement>('tol').onchange = (e) => {
+    tol = progress.tol = Number((e.target as HTMLSelectElement).value);
+    saveProgress(progress);
+  };
+  setupBackup(progress);
 
   // ----- atraso do microfone -----
   let lagMeter: LagMeter | null = null;
@@ -170,7 +195,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || $<HTMLDialogElement>('editor').open || recorder.isOpen);
+  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
     const r = await updater.check();
@@ -338,6 +363,7 @@ export function startApp(): void {
   function msg(t: string, err = false): void {
     $('msg').textContent = t;
     $('msg').classList.toggle('err', err);
+    if (err) $('msg').scrollIntoView({ block: 'center' }); // senão a barra de baixo pode cobrir
   }
 
   // ----- análise de gravação -----
@@ -391,6 +417,7 @@ export function startApp(): void {
   if (inst) return setInst(inst, m);
   // primeira abertura com dois instrumentos: escolhe antes
   document.body.dataset.inst = 'gaita';
+  theory.setArea('gaita');
   setMode(m);
   home.showModal();
 }

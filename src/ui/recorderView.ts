@@ -3,6 +3,7 @@ import { CHORDS, INST_NAME, NoteLog, autoName, clock, fileName, uniqueName, type
 import { deleteRecording, listRecordings, putRecording, type Recording } from '../recording/store';
 import { noteName } from '../harmonica/harmonica';
 import { $, escapeHtml, setLabel } from './dom';
+import { canShare, sendFiles } from './share';
 
 const COUNT_SECONDS = 3;
 const MAX_SECONDS = 5 * 60;
@@ -239,8 +240,6 @@ export function createRecorderView(d: Deps): RecorderView {
     }
     renderList();
   }
-  /** Celular e tablet compartilham; no computador, o arquivo vai para Downloads. */
-  const canShare = (files: File[]): boolean => matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files });
   const toFile = (r: Recording): File => new File([r.audio], fileName(r.name, r.audio.type), { type: r.audio.type.split(';')[0] });
 
   function renderList(): void {
@@ -262,22 +261,7 @@ export function createRecorderView(d: Deps): RecorderView {
 
   async function send(rs: Recording[]): Promise<void> {
     const files = rs.map(toFile);
-    if (canShare(files)) {
-      try {
-        return await navigator.share({ files });
-      } catch (e) {
-        if ((e as DOMException).name === 'AbortError') return; // fechou sem escolher
-      }
-    }
-    for (const f of files) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(f);
-      a.download = f.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      await new Promise((r) => setTimeout(r, 300)); // o navegador ignora downloads colados
-    }
-    say(files.length > 1 ? `${files.length} arquivos enviados para Downloads.` : 'Arquivo enviado para Downloads.');
+    if ((await sendFiles(files)) === 'saved') say(files.length > 1 ? `${files.length} arquivos enviados para Downloads.` : 'Arquivo enviado para Downloads.');
   }
 
   async function rename(r: Recording, name: string): Promise<void> {

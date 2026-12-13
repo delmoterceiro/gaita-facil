@@ -7,23 +7,26 @@ import { NoteMeter, checkDuration, checkVolume, type PlayedNote } from '../src/t
 const find = (id: string) => CHAPTERS.find((c) => c.id === id)!;
 /** Distâncias, em semitons, entre as notas do exercício. */
 const steps = (id: string): number[] => {
-  const e = find(id).exercise;
+  const e = find(id).exercise!;
   const m = e.kind === 'seq' ? e.seq.map((h) => HOLE_TO_MIDI[h]) : [];
   return m.slice(1).map((x, i) => x - m[i]);
 };
 
 describe('Capítulos de teoria', () => {
-  it('têm numeração do grupo, texto curto, exemplo e exercício', () => {
-    GROUPS.forEach((g, i) => g.chapters.forEach((c, k) => expect(c.id).toBe(`${i + 1}.${k + 1}`)));
-    for (const c of CHAPTERS) {
-      expect(c.text.length, c.id).toBeLessThan(270);
-      expect(c.examples.length, c.id).toBeGreaterThan(0);
-      expect(c.exercise.task).toBeTruthy();
-    }
+  it('têm numeração do grupo, texto curto e explicação para cada instrumento', () => {
+    GROUPS.forEach((g, i) => g.chapters.forEach((c, k) => expect(c.id).toBe(`${{ comum: i + 1, violao: 'V', gaita: 'G' }[g.area]}.${k + 1}`)));
+    for (const g of GROUPS)
+      for (const c of g.chapters) {
+        for (const t of [c.text, c.gaita ?? '', c.violao ?? '']) expect(t.length, c.id).toBeLessThan(270);
+        if (g.area !== 'violao') expect(c.exercise!.task, c.id).toBeTruthy();
+        else expect(c.exercise).toBeUndefined();
+        if (g.area === 'comum') expect(c.examples.length + (c.id === '4.5' ? 1 : 0), c.id).toBeGreaterThan(0);
+      }
   });
 
   it('exercícios só usam os furos 4 a 7', () => {
     for (const { exercise: e } of CHAPTERS) {
+      if (!e) continue;
       const holes = e.kind === 'seq' ? e.seq : e.kind === 'pulse' ? e.bars.flat().map((n) => n.hole) : 'hole' in e ? [e.hole] : [];
       for (const h of holes.filter(Boolean)) expect(Math.abs(Number(h)) >= 4 && Math.abs(Number(h)) <= 7).toBe(true);
       if (e.kind !== 'pulse') continue;

@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { rms } from '../src/detection/dip';
 import { MedianSmoother, midiToFreq } from '../src/detection/pitch';
+import { noteName } from '../src/harmonica/harmonica';
 import { yin } from '../src/detection/yin';
 import { GUITAR_FLOOR, OPEN, PluckChecker, STRINGS, Tuner, midiOf, parsePos, type PluckEvent } from '../src/guitar/guitar';
-import { GUITAR_LESSONS } from '../src/guitar/lessons';
+import { CHORD, chordPositions } from '../src/guitar/chords';
+import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, type NotesLesson, type PlayLesson } from '../src/guitar/lessons';
+import { CHAPTERS } from '../src/theory/chapters';
 import { centsOff, rng } from './synth';
 
 const SR = 48000;
@@ -71,8 +74,11 @@ describe('Afinador', () => {
   });
 });
 
+const NOTES = GUITAR_LESSONS.filter((l): l is NotesLesson => l.kind === 'notes');
+const PLAYS = GUITAR_LESSONS.filter((l): l is PlayLesson => l.kind === 'play');
+
 describe('Lições de violão', () => {
-  it.each(GUITAR_LESSONS.map((l) => [l.title, l] as const))('%s: tocada certa, conclui', (_, l) => {
+  it.each(NOTES.map((l) => [l.title, l] as const))('%s: tocada certa, conclui', (_, l) => {
     const r = play(l.seq.map((p) => `${p.s}:${p.f}`));
     expect(r.c.step).toBe(l.seq.length);
     expect(r.ev.filter((e) => e.type === 'hint')).toEqual([]);
@@ -91,6 +97,56 @@ describe('Lições de violão', () => {
 
   it('ids únicos e só as cinco primeiras casas', () => {
     expect(new Set(GUITAR_LESSONS.map((l) => l.id)).size).toBe(GUITAR_LESSONS.length);
-    for (const l of GUITAR_LESSONS) for (const p of l.seq) expect(p.s >= 1 && p.s <= 6 && p.f >= 0 && p.f <= 5).toBe(true);
+    for (const l of NOTES) for (const p of l.seq) expect(p.s >= 1 && p.s <= 6 && p.f >= 0 && p.f <= 5).toBe(true);
+  });
+});
+
+describe('Acordes e módulos', () => {
+  /** Notas de cada acorde, por nome. */
+  const NAMES: Record<string, string> = {
+    Em: 'Mi Sol Si', E: 'Mi Sol# Si', A: 'Dó# Mi Lá', D: 'Fá# Lá Ré', G: 'Ré Si Sol', C: 'Dó Mi Sol', Am: 'Dó Mi Lá', B7: 'Fá# Lá Ré# Si',
+    Fmaj7: 'Dó Mi Fá Lá', 'Fá pequeno': 'Dó Fá Lá', F: 'Dó Fá Lá', 'G com pestana': 'Ré Si Sol',
+  };
+  it.each(Object.entries(NAMES))('%s tem as notas certas', (name, notes) => {
+    const got = new Set(chordPositions(CHORD[name]).map((p) => noteName(midiOf(p))));
+    expect([...got].sort()).toEqual(notes.split(' ').sort());
+  });
+
+  it('cada dedo aperta um lugar só, salvo na pestana', () => {
+    for (const c of Object.values(CHORD)) {
+      c.frets.forEach((f, i) => expect(!!f, c.name).toBe(!!c.fingers[i]));
+      const used = c.fingers.filter((x) => x && !(c.barre && x === 1));
+      expect(new Set(used).size, c.name).toBe(used.length);
+    }
+  });
+
+  it('os acordes do app existem e a pestana só aparece no último módulo', () => {
+    GUITAR_MODULES.forEach((m, i) => {
+      for (const l of m.items) {
+        const names = l.kind === 'play' ? l.bars : l.kind === 'notes' ? l.chords ?? [] : [];
+        for (const n of names) {
+          expect(CHORD[n], n).toBeTruthy();
+          if (i < 7) expect(CHORD[n].barre, l.title).toBeUndefined();
+        }
+      }
+    });
+  });
+
+  it('textos curtos, capítulos que existem e números em ordem', () => {
+    for (const l of GUITAR_LESSONS) {
+      expect(l.text.length, l.title).toBeLessThan(300);
+      if (l.kind === 'read') for (const c of l.chapters) expect(CHAPTERS.some((x) => x.id === c), c).toBe(true);
+    }
+    expect(numbered(GUITAR_MODULES[0])[1]).toBe('1 · As cordas finas');
+  });
+
+  it('no tempo: conta um compasso, anda pelos acordes e termina', () => {
+    const l = PLAYS.find((x) => x.meter === 3)!;
+    expect(playPosition(l, 0)).toEqual({ counting: true, beat: 1, bar: 0, slot: -1 });
+    expect(playPosition(l, 3)).toEqual({ counting: false, beat: 1, bar: 0, slot: 0 });
+    expect(playPosition(l, 5.5)).toEqual({ counting: false, beat: 3, bar: 0, slot: 5 });
+    expect(playPosition(l, 6)).toMatchObject({ bar: 1, slot: 0 });
+    expect(playPosition(l, 3 + l.bars.length * 3)).toBeNull();
+    for (const p of PLAYS) expect(p.pattern.length % p.meter, p.title).toBe(0);
   });
 });

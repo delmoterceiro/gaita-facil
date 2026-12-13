@@ -102,6 +102,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
 
   function draw(n: PlacedNote, i: number): string {
     const barline = n.barStart ? `<g class="ln"><path d="M${n.x - 20} ${y(8)}V${y(0)}"/></g>` : '';
+    if (n.written) return barline + drawWritten(n, i);
     if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">pausa</text></g>`;
     if (n.chord) return barline + drawChord(n, n.chord, i);
     const midi = HOLE_TO_MIDI[n.hole];
@@ -118,6 +119,37 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       (word && `<rect class="lab" x="${n.x - lw / 2}" y="${v + 21}" width="${lw}" height="19" rx="4"/>` +
       `<text class="syl" x="${n.x}" y="${v + 35}">${word}</text>`) +
       `<text class="mk" x="${n.x + 15}" y="${v - 8}"></text></g>`
+    );
+  }
+
+  /** Figura da partitura: cabeça, haste, bandeirinha e ponto; o número do furo só aparece depois de tocada. */
+  function drawWritten(n: PlacedNote, i: number): string {
+    const dot = (cy: number): string => (n.beats === 1.5 || n.beats === 3 ? `<circle class="dt" cx="${n.x + 20}" cy="${cy}" r="3"/>` : '');
+    if (!n.hole) {
+      const m = y(MIDDLE);
+      const art = n.beats >= 2
+        ? `<rect class="ink" x="${n.x - 9}" y="${n.beats >= 4 ? m - 2 * half : m - 7}" width="18" height="7"/>`
+        : n.beats >= 1
+          ? `<path class="pen" stroke-width="4" d="M${n.x - 4} ${m - 21}l9 11-8 8 9 11q-13-5-7 8"/>`
+          : `<circle class="ink" cx="${n.x - 4}" cy="${m - 7}" r="4"/><path class="pen" stroke-width="2.5" d="M${n.x - 4} ${m - 5}q8 1 11-6l-7 25"/>`;
+      return `<g class="n written" data-i="${i}">${art}</g>`;
+    }
+    const step = staffStep(HOLE_TO_MIDI[n.hole]);
+    const v = y(step);
+    const up = step < MIDDLE;
+    const sx = up ? n.x + 11 : n.x - 11;
+    const tip = up ? v - 6.5 * half : v + 6.5 * half;
+    const stem = n.beats < 4 ? `<path class="pen" stroke-width="2.5" d="M${sx} ${v}V${tip}"/>` : '';
+    const flag = n.beats < 1 ? `<path class="pen" stroke-width="3.5" d="M${sx} ${tip}q14 ${up ? 12 : -12} 9 ${up ? 28 : -28}"/>` : '';
+    const label = up ? v + 27 : v - 17;
+    return (
+      ledgers(step, n.x) +
+      `<g class="n written${n.told ? ' told' : ''}" data-i="${i}">` +
+      `<ellipse class="ring" cx="${n.x}" cy="${v}" rx="20" ry="17"/>${stem}${flag}` +
+      `<ellipse class="${n.beats >= 2 ? 'hollow' : 'ink'}" cx="${n.x}" cy="${v}" rx="11" ry="${half * 0.8}" transform="rotate(-18 ${n.x} ${v})"/>` +
+      // o ponto nunca fica em cima da linha
+      dot(step % 2 ? v : v - half) +
+      `<text class="ans" x="${n.x}" y="${label}">${n.hole}</text><text class="mk" x="${n.x + 15}" y="${v - 8}"></text></g>`
     );
   }
 
@@ -139,7 +171,8 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       const steps = notes.filter((n) => n.hole).map((n) => staffStep(HOLE_TO_MIDI[n.hole]));
       const hi = Math.max(normal.top, ...steps);
       const lo = Math.min(normal.low, ...steps);
-      const lowest = Math.min(...steps);
+      // a haste para baixo também precisa caber
+      const lowest = Math.min(...steps, ...notes.filter((n) => n.written && n.hole).map((n) => staffStep(HOLE_TO_MIDI[n.hole]) - 3));
       const range = { half: hi - lo > TIGHT.steps ? TIGHT.half : normal.half, top: hi, low: lo };
       const next = [range.half, hi, Math.min(lowest, 4)].join();
       if (next !== shape) {

@@ -2,6 +2,7 @@
 
 import type { Run } from './lessons/advice';
 import type { MySong } from './lessons/mySongs';
+import type { Sheet } from './guitar/sheets';
 
 const KEY = 'gaitavoz-v1';
 
@@ -14,11 +15,11 @@ export interface Progress {
   hits: Record<string, number>;
   /** Item do curso em que o aluno parou. */
   last?: string;
-  /** Música escolhida e etapa em que parou, por música. */
+  /** Música em treino; em `at`, onde parou em cada trilha. */
   song?: string;
+  at: Record<string, string>;
   /** Último capítulo de teoria aberto. */
   theory?: string;
-  at: Record<string, string>;
   /** Instrumento aberto por último. */
   inst?: 'gaita' | 'violao';
   /** Já passou pelos primeiros passos. */
@@ -32,6 +33,10 @@ export interface Progress {
   lag?: number;
   /** Canções escritas pelo usuário; só existem neste aparelho. */
   songs?: MySong[];
+  /** Cifras coladas pelo usuário; só existem neste aparelho. */
+  sheets?: Sheet[];
+  /** Margem de afinação, em cents. */
+  tol?: number;
 }
 
 /** Só quem nunca usou o app vê o tutorial sozinho; chamar antes de gravar qualquer coisa. */

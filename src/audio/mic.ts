@@ -79,9 +79,9 @@ function micError(kind: MicError): Error & { kind: MicError } {
 }
 
 export const MIC_MESSAGES: Record<MicError, string> = {
-  insecure: 'Este navegador não libera o microfone aqui. Abra o app pelo link https ou use "Gravar ou enviar áudio".',
+  insecure: 'Este navegador não libera o microfone aqui. Abra o app pelo link que começa com https.',
   denied: 'O microfone foi bloqueado. Libere o acesso ao microfone para este site nas configurações do navegador e tente de novo.',
-  notfound: 'Nenhum microfone encontrado neste aparelho. Use "Gravar ou enviar áudio".',
+  notfound: 'Nenhum microfone encontrado neste aparelho.',
   busy: 'O microfone está em uso por outro app. Feche o outro app e tente de novo.',
-  other: 'Microfone indisponível aqui. Use "Gravar ou enviar áudio".',
+  other: 'O microfone não ligou. Feche o app, abra de novo e tente outra vez.',
 };

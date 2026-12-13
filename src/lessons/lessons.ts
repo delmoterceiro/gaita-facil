@@ -29,7 +29,6 @@ export interface LessonState {
 }
 
 export const newSequence = (seq: string[]): LessonState => ({ seq, step: 0, hold: 0, t0: 0, done: false, needRelease: false });
-export const newLessonState = (i = 0): LessonState => newSequence(LESSONS[i].seq);
 
 /** Nota MIDI do furo atual, ou null se a lição acabou. */
 export function lessonTarget(s: LessonState): number | null {

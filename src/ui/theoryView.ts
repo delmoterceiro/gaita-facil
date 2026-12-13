@@ -1,6 +1,7 @@
 // Aba Teoria: capítulo, exemplos em som e exercício opcional.
+import { CHORD } from '../guitar/chords';
 import { HOLE_TO_MIDI } from '../harmonica/harmonica';
-import { CHAPTERS, FOR_GUITAR, GROUPS, type Chapter } from '../theory/chapters';
+import { CHAPTERS, GROUPS, type Area, type Chapter } from '../theory/chapters';
 import { NoteMeter, checkDuration, checkVolume, type PlayedNote } from '../theory/measure';
 import { HintFilter, diagnose, hintText } from '../lessons/feedback';
 import { lessonFrame, lessonSilence, lessonTarget, newSequence } from '../lessons/lessons';
@@ -9,12 +10,13 @@ import { SongPlayer } from '../audio/songPlayer';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml } from './dom';
 import { noteChip } from './chips';
+import { GUITAR_PARTS, chordDiagram, guitarParts } from './guitarArt';
 import { highlightHarp } from './harp';
 
 export interface TheoryView {
   show(on: boolean): void;
-  /** No violão, sem os exercícios de gaita. */
-  forGuitar(on: boolean): void;
+  /** Capítulos do instrumento antes dos comuns; em 'comum', só os comuns. Os exercícios são só de gaita. */
+  setArea(a: Area): void;
   /** Abre um capítulo vindo de uma lição; `back` volta para ela. */
   openFrom(id: string, back: () => void): void;
   tick(b: Float32Array, sr: number, f: number, midi: number, cents: number, dt: number, dip: boolean, level: number): void;
@@ -28,37 +30,38 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   const pulse = new SongPlayer();
   const hints = new HintFilter();
   let active = false;
-  let i = Math.max(0, CHAPTERS.findIndex((c) => c.id === progress.theory));
-  let ch: Chapter = CHAPTERS[i];
+  let area: Area = 'gaita';
+  let list: Chapter[] = CHAPTERS;
+  let ch: Chapter = CHAPTERS[0];
   let state = newSequence([]);
   let meter = new NoteMeter();
   let first: PlayedNote | null = null;
   let finished = false;
   let playingNote = -1;
+  let part = GUITAR_PARTS[0].id;
   let back: (() => void) | null = null;
-  let guitar = false;
 
+  const exercise = (): Chapter['exercise'] => (area === 'gaita' ? ch.exercise : undefined);
   const say = (t: string): void => {
     $('teo-msg').textContent = t;
   };
 
-  function open(to: number): void {
+  function open(to: Chapter): void {
     stopSound();
-    i = to;
-    ch = CHAPTERS[i];
+    ch = to;
     progress.theory = ch.id;
     saveProgress(progress);
     reset();
   }
 
   function reset(): void {
-    const e = ch.exercise;
-    state = newSequence(e.kind === 'seq' ? e.seq : e.kind === 'volume' || e.kind === 'duration' ? [e.hole] : []);
+    const e = exercise();
+    state = newSequence(e?.kind === 'seq' ? e.seq : e?.kind === 'volume' || e?.kind === 'duration' ? [e.hole] : []);
     meter = new NoteMeter();
     first = null;
     finished = false;
     hints.reset();
-    say(e.task);
+    say(e?.task ?? '');
     render();
   }
 
@@ -75,40 +78,58 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
 
   const target = (): number | null => (!finished && state.seq.length ? lessonTarget(state) : null);
 
+  function renderArt(): void {
+    $('teo-art').classList.toggle('hide', !ch.art);
+    $('teo-parts').classList.toggle('hide', ch.art !== 'violao');
+    $('teo-art').innerHTML = ch.art === 'violao' ? guitarParts(part) : ch.art === 'acorde' ? chordDiagram(CHORD.Em) : '';
+    if (ch.art !== 'violao') return;
+    const p = GUITAR_PARTS.find((x) => x.id === part)!;
+    $('teo-partname').textContent = p.name;
+    $('teo-parttext').textContent = p.text;
+    $('teo-partbtns').innerHTML = GUITAR_PARTS.map((x) => `<button data-part="${x.id}" aria-pressed="${x.id === part}">${x.name}</button>`).join('');
+  }
+
   function render(): void {
-    const e = ch.exercise;
-    $<HTMLSelectElement>('teo-sel').value = String(i);
-    $('teo-text').textContent = (guitar && FOR_GUITAR[ch.id]?.text) || ch.text;
+    const e = exercise();
+    const i = list.indexOf(ch);
+    $<HTMLSelectElement>('teo-sel').value = ch.id;
+    $('teo-text').textContent = ch.text;
+    $('teo-inst').innerHTML = ([['gaita', 'Na gaita'], ['violao', 'No violão']] as const)
+      .filter(([k]) => ch[k] && (area === 'comum' || area === k))
+      .map(([k, name]) => `<p>${ch.id.startsWith(k === 'gaita' ? 'G' : 'V') ? '' : `<b>${name}:</b> `}${escapeHtml(ch[k]!)}</p>`)
+      .join('');
+    renderArt();
     $('teo-ex').innerHTML = ch.examples.map((x, k) => `<button data-ex="${k}">▶ ${escapeHtml(x.label)}</button>`).join('');
-    $('teo-kind').textContent =
-      'Experimente na gaita (opcional)' + (e.kind === 'ear' ? ': compare de ouvido' : e.kind === 'pulse' ? ': siga o pulso' : '');
+    $('teo-kind').textContent = e ? 'Experimente na gaita (opcional)' + (e.kind === 'ear' ? ': sem conferência' : e.kind === 'pulse' ? ': siga o pulso' : '') : '';
     let k = 0;
     $('teo-seq').innerHTML =
-      e.kind === 'pulse'
+      e?.kind === 'pulse'
         ? e.bars.map((b) => `<span class="tabbar">${b.map((n) => noteChip(n, k++ === playingNote ? 'cur' : '')).join('')}</span>`).join('')
         : state.seq.map((hole, s) => noteChip({ hole, beats: 1 }, finished || s < state.step ? 'ok' : s === state.step ? 'cur' : '')).join('');
-    $('teo-go').classList.toggle('hide', e.kind === 'ear' || (e.kind !== 'pulse' && !finished));
-    $('teo-go').textContent = e.kind === 'pulse' ? (pulse.playing ? 'Parar' : 'Começar') : 'Repetir';
+    $('teo-go').classList.toggle('hide', !e || e.kind === 'ear' || (e.kind !== 'pulse' && !finished));
+    $('teo-go').textContent = e?.kind === 'pulse' ? (pulse.playing ? 'Parar' : 'Começar') : 'Repetir';
     $('teo-prev').toggleAttribute('disabled', i === 0);
-    $('teo-next').toggleAttribute('disabled', i === CHAPTERS.length - 1);
+    $('teo-next').toggleAttribute('disabled', i === list.length - 1);
     $('teo-back').classList.toggle('hide', !back);
     if (active) highlightHarp(null, target());
   }
 
-  function fillList(): void {
-    let n = 0;
-    $('teo-sel').innerHTML = GROUPS.map(
-      (g) =>
-        `<optgroup label="${escapeHtml(g.title)}">` +
-        g.chapters.map((c) => `<option value="${n++}">${c.id} · ${escapeHtml((guitar && FOR_GUITAR[c.id]?.title) || c.title)}</option>`).join('') +
-        '</optgroup>',
-    ).join('');
-  }
-  fillList();
-  $('teo-sel').onchange = (e) => open(Number((e.target as HTMLSelectElement).value));
-  $('teo-prev').onclick = () => i > 0 && open(i - 1);
-  $('teo-next').onclick = () => i < CHAPTERS.length - 1 && open(i + 1);
+  $('teo-sel').onchange = (e) => open(list.find((c) => c.id === (e.target as HTMLSelectElement).value)!);
+  const move = (by: number): void => {
+    const to = list[list.indexOf(ch) + by];
+    if (!to) return;
+    open(to);
+    window.scrollTo(0, 0);
+  };
+  $('teo-prev').onclick = () => move(-1);
+  $('teo-next').onclick = () => move(1);
   $('teo-back').onclick = () => back?.();
+  $('teo-art').onclick = $('teo-partbtns').onclick = (e) => {
+    const id = (e.target as Element).closest<HTMLElement>('[data-part]')?.dataset.part;
+    if (!id) return;
+    part = id;
+    renderArt();
+  };
   $('teo-ex').onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ex]');
     if (!b) return;
@@ -123,8 +144,8 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
     );
   };
   $('teo-go').onclick = () => {
-    const e = ch.exercise;
-    if (e.kind !== 'pulse') return reset();
+    const e = exercise();
+    if (e?.kind !== 'pulse') return reset();
     if (pulse.playing) return pulse.stop();
     examples.stop();
     const notes = e.bars.flat();
@@ -149,7 +170,6 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
     );
     render();
   };
-  reset();
 
   return {
     get busy() {
@@ -163,18 +183,25 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       stopSound();
       back = null;
     },
-    forGuitar(on) {
-      guitar = on;
-      fillList();
-      render();
+    setArea(a) {
+      stopSound();
+      area = a;
+      const groups = [...GROUPS.filter((g) => g.area === a && a !== 'comum'), ...GROUPS.filter((g) => g.area === 'comum')];
+      list = groups.flatMap((g) => g.chapters);
+      const title = (c: Chapter): string => (/^\d/.test(c.id) ? `${c.id} · ${c.title}` : c.title);
+      $('teo-sel').innerHTML = groups
+        .map((g) => `<optgroup label="${escapeHtml(g.title)}">${g.chapters.map((c) => `<option value="${c.id}">${escapeHtml(title(c))}</option>`).join('')}</optgroup>`)
+        .join('');
+      ch = list.find((c) => c.id === progress.theory) ?? list[0];
+      reset();
     },
     openFrom(id, b) {
       back = b;
-      open(Math.max(0, CHAPTERS.findIndex((c) => c.id === id)));
+      open(list.find((c) => c.id === id) ?? list[0]);
     },
     tick(b, sr, f, midi, cents, dt, dip, level) {
-      const e = ch.exercise;
-      if (finished || !state.seq.length) return;
+      const e = exercise();
+      if (!e || finished || !state.seq.length) return;
       const hole = state.seq[state.step];
       const d = diagnose(b, sr, hole, f, getTol());
       if (e.kind === 'seq') {

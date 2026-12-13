@@ -1,36 +1,40 @@
 # Estudo Musical
 
-Gaita diatônica em Dó e violão (antes, "Gaita Fácil"; o endereço continua o mesmo).
+PWA de estudo para iniciantes: gaita diatônica em Dó, violão e teoria musical. Uso pessoal, sem login. Progresso, canções, cifras e gravações ficam só no aparelho.
 
-PWA de estudo de gaita diatônica em Dó e canto, para iniciantes. Uso pessoal, sem login; o progresso fica salvo no aparelho.
+## O que tem
 
-**App:** https://delmoterceiro.github.io/gaita-facil/
+- **Gaita:** detector de notas, seis módulos de lições (um deles extra, de partitura), 51 músicas livres e espaço para escrever as suas.
+- **Violão:** afinador, oito módulos (notas, acordes, trocas, batidas, dedilhado, uma música inteira e pestana) e cifras coladas por você, com rolagem.
+- **Teoria musical:** capítulos comuns aos dois instrumentos e os que são só de um.
+- **Gravador** e **cópia do progresso** em arquivo.
 
 ## Estrutura
 
 ```
+index.html     telas e janelas
 src/
-  detection/   yin.ts (YIN), pitch.ts (Hz ↔ nota, mediana), analyze.ts (gravação → notas)
-  harmonica/   harmonica.ts (furos da gaita em Dó, bends, nomes das notas)
-  lessons/     lessons.ts (lições e progresso, sem DOM)
-  singing/     singing.ts (modo canto, sem DOM)
-  audio/       context.ts, mic.ts (microfone ao vivo), tone.ts (nota de referência)
-  ui/          app.ts (liga tudo à página), harp.ts (diagrama), dom.ts
-  storage.ts   progresso no localStorage
+  detection/   altura da nota (YIN), espectro, queda de volume e análise de gravações
+  audio/       microfone, tocadores e medida do atraso
+  harmonica/   furos da gaita em Dó, bends e nomes das notas
+  guitar/      cordas, afinador, acordes, módulos e cifras
+  lessons/     módulos da gaita, músicas, treino, correção e conferência no tempo
+  theory/      capítulos da aba Teoria
+  singing/     melodia cantada → furos; modo canto (guardado)
+  recording/   nomes e armazenamento das gravações
+  ui/          liga tudo à página
+  storage.ts   progresso no aparelho; backup.ts: cópia em arquivo
 tests/         testes com áudio sintético (Vitest)
-prototipo/     protótipo original, para referência
 ```
 
 ## Comandos
 
 ```
 npm install
-npm run dev      # servidor local (abre também na rede: teste no celular pelo IP)
+npm run dev      # servidor local
 npm test         # testes automáticos
 npm run build    # gera dist/
-npm run icons    # regenera os ícones a partir de public/favicon.svg
+npm run icons    # refaz os ícones a partir de public/favicon.svg
 ```
 
-Cada push na branch `main` roda os testes e publica no GitHub Pages.
-
-Obs.: no celular o microfone só funciona em HTTPS (o link do GitHub Pages) ou em localhost.
+Cada push em `main` roda os testes e publica no GitHub Pages. O endereço base vem de `BASE_PATH`, em `vite.config.ts`. O microfone só funciona em HTTPS ou em localhost.

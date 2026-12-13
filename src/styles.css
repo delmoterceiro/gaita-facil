@@ -51,6 +51,14 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .n .ring{fill:none;stroke:none}
 .n.cur .ring{stroke:var(--ink);stroke-width:3}
 .n.past{--c:var(--ok)}
+.n.written{--c:var(--ink)}
+.n.written.past{--c:var(--ok)}
+.playing .n.written.past.bad{--c:var(--warn)}
+.written .ink,.written .dt{fill:var(--c)!important}
+.written .pen{fill:none;stroke:var(--c);stroke-linecap:round}
+.written .hollow{fill:var(--bg);stroke:var(--c);stroke-width:3.5}
+.written .ans{display:none;fill:var(--ok);paint-order:stroke;stroke:var(--bg);stroke-width:4}
+.written.past .ans,.written.told .ans{display:block}
 .n.rest text{fill:var(--mut);font:600 13px Inter,sans-serif}
 .playing .n.past{--c:var(--staff)}
 .playing .n.past.hit{--c:var(--ok)}
@@ -170,12 +178,14 @@ dialog h2{font-size:22px;font-weight:800;margin-bottom:14px}
 dialog .tip{margin:6px 0 18px}
 .field{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .file{position:relative;overflow:hidden;display:flex}
-.file button,#cfgclose,#cfgguide,#lagbtn,#updbtn,#install{width:100%}
+.file button,#cfgclose,#cfgguide,#lagbtn,#updbtn,#install,#baksave,#bakok{width:100%}
+#baksave{margin-bottom:8px}
+#bakok{margin-top:8px}
 #cfgguide,#install{margin-bottom:8px}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
 
 /* Instrumentos */
-[data-inst=violao] :is(#t-det,#t-lic,#t-mus,.harp,.legend,#lact,.gonly,#teo-kind,#teo-seq,#teo-go,#teo-msg),[data-inst=gaita] :is(#t-afi,#t-vio),body:not([data-mode=vio]) .viob{display:none!important}
+:is([data-inst=violao],[data-inst=teoria]) :is(#t-det,#t-lic,#t-mus,.harp,.legend,#lact,.gonly,#teo-kind,#teo-seq,#teo-go,#teo-msg),[data-inst=gaita] :is(#t-afi,#t-vio,#t-cif),[data-inst=teoria] :is(nav,#mic),[data-inst=violao][data-mode=teo] #mic:not(.live),body:not([data-mode=vio]) .viob,body[data-mode=cif] .dock{display:none!important}
 .brand h1{flex:1}
 #inst-sw{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 8px;font-weight:600}
 #inst-sw svg{width:20px;height:20px}
@@ -215,6 +225,65 @@ dialog .tip{margin:6px 0 18px}
 .vseq{justify-content:center}
 .vseq .chip{display:flex;flex-direction:column;align-items:center;line-height:1.2}
 .vseq small{font:600 12px Inter,sans-serif}
+.board .barre{fill:var(--blow)}
+.board .cn{font:800 20px Outfit,sans-serif;fill:var(--ink);text-anchor:middle}
+.board .xo{font:800 15px Outfit,sans-serif;fill:var(--mut);text-anchor:middle}
+.board .xo.on{fill:var(--blow)}
+.board svg[viewBox^="0 0 220"]{max-width:230px}
+.board svg[viewBox^="0 0 220"] .sn{text-anchor:middle;font-size:12px}
+.two{display:flex;justify-content:center;gap:8px;max-width:420px;margin:0 auto}
+.two>div{flex:3}
+.two .after{flex:2;opacity:.6;align-self:center;text-align:center}
+.after p{margin:0;font-size:14px;font-weight:600}
+.stroke{font-size:20px}
+.vbars{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:8px 0 0;font:800 16px Outfit,sans-serif}
+.vbars .past{color:var(--ok)}
+.vbars .cur{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.vlinks button{flex:1 1 100%;max-width:420px}
+#v-bpmbox{justify-content:center}
+
+/* Partes do violão */
+#teo-art svg[viewBox^="0 0 360"]{max-width:620px}
+#teo-art [data-part]{cursor:pointer}
+.pside,.phead,.pneck{fill:#8a5a34}
+.ptop{fill:#e6bd84}
+.pmouth{fill:#33210f;stroke:#8a5a34;stroke-width:3}
+.ppeg,.pnut{fill:#fff;stroke:var(--ink);stroke-width:1}
+.pboard{fill:#4a2f1b}
+.pfret{fill:#4a2f1b}
+.pwire{stroke:#d8d8d8;stroke-width:1.5}
+.pbridge{fill:#4a2f1b}
+.pstr{stroke:#f4f4f4;stroke-width:1;fill:none}
+.board .phit{stroke:transparent;stroke-width:14}
+#teo-art .on :is(path,rect,circle):not(.phit){fill:var(--blow);stroke:var(--blow)}
+#teo-art .on :is(.pstr,.pwire){fill:none;stroke-width:2.5}
+.partcard{background:var(--card);border-left:4px solid var(--blow);border-radius:0 10px 10px 0;padding:8px 14px;margin:8px 0;min-height:104px}
+.partcard b{font:800 20px Outfit,sans-serif}
+.partcard p{margin:4px 0 0}
+#teo-partbtns [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tinst p{margin:8px 0;max-width:68ch}
+
+/* Cifras */
+.slist{list-style:none;margin:8px 0;padding:0;max-width:68ch}
+.slist button{width:100%;min-height:52px;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}
+#sheet{padding:16px 16px 12px;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg)}
+#sheet[open]{display:flex;flex-direction:column}
+#sheet h2{margin-bottom:8px;padding-top:env(safe-area-inset-top);overflow-wrap:anywhere}
+#sheet[data-screen=edit] .on-read,#sheet[data-screen=read] .on-edit{display:none}
+#s-form{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+#s-form .field:nth-child(2){flex:1;min-height:0}
+#sheet :is(input,textarea){font:inherit;font-weight:400;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px 12px}
+#sheet textarea{flex:1;font:14px/1.4 ui-monospace,Consolas,'Roboto Mono',monospace;resize:none;white-space:pre;overflow:auto}
+#s-del{color:var(--warn);border-color:var(--warn)}
+.spage{flex:1;overflow:auto;background:var(--card);border-radius:10px;padding:8px 4px 40vh;font-family:ui-monospace,Consolas,'Roboto Mono',monospace;line-height:1.35;white-space:pre}
+.spage .chords{font-weight:700;color:var(--blow)}
+.sbar{display:flex;align-items:center;gap:6px;padding-top:8px}
+.sbar button{width:48px;padding:0;font-weight:700;font-size:18px}
+.sbar span{flex:1;text-align:center;font-size:14px;font-weight:600}
+#s-roll{display:flex;align-items:center;justify-content:center;gap:8px;flex:1.4}
+@media (min-width:700px){
+#sheet{width:min(820px,94vw);height:94dvh;border-radius:16px;margin:auto;padding:20px 24px}
+}
 
 /* Abertura */
 #home{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg);text-align:center}
@@ -225,6 +294,9 @@ dialog .tip{margin:6px 0 18px}
 .hpick button{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 10px 18px;border-radius:18px;font:800 22px Outfit,sans-serif}
 .hpick svg{width:min(120px,30vw);height:auto;fill:var(--ink);stroke:none;overflow:visible}
 .hpick .holes,.hpick .mouth{fill:var(--card)}
+.hpick [data-inst=teoria]{grid-column:1/-1;padding:18px 10px}
+.hpick [data-inst=teoria] svg{width:120px}
+.hpick .lines{stroke:var(--ink);stroke-width:1.5}
 .hpick .teeth{stroke:var(--ink);stroke-width:4}
 
 /* Tablet e computador */
@@ -235,8 +307,6 @@ dialog .tip{margin:6px 0 18px}
 .num{font-size:22px;padding:12px 0}
 .cell{font-size:16px}
 .read{font-size:18px}
-}
-@media (min-width:700px){
 header{display:flex;align-items:center;gap:24px}
 .brand{order:1}
 .brand h1{display:none}

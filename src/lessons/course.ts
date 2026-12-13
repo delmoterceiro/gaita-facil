@@ -39,6 +39,10 @@ export interface SongNote {
   chord?: string[];
   /** A nota existe, mas o aluno precisa descobri-la. */
   secret?: boolean;
+  /** Desenhada como na partitura, sem o número do furo. */
+  written?: boolean;
+  /** Com `written`: mostra o número mesmo assim (ajuda). */
+  told?: boolean;
 }
 
 export interface Song {

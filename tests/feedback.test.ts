@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { yin } from '../src/detection/yin';
 import { HOLE_TO_MIDI } from '../src/harmonica/harmonica';
-import { HINT_DELAY_MS, HintFilter, jointHoles, lessonHint, neighborHoles } from '../src/lessons/feedback';
+import { HINT_DELAY_MS, HintFilter, diagnose, hintText, jointHoles, neighborHoles } from '../src/lessons/feedback';
 import { LESSONS } from '../src/lessons/lessons';
 import { HARMONICA, noteTone } from './synth';
 
@@ -14,7 +14,7 @@ const play = (sr: number, ...parts: [midi: number, gain: number][]): Float32Arra
   return out;
 };
 const pitch = (b: Float32Array, sr: number): number => yin(b, sr, 70, 2200);
-const hint = (b: Float32Array, sr: number, hole: string, tol = 30) => lessonHint(b, sr, hole, pitch(b, sr), tol);
+const hint = (b: Float32Array, sr: number, hole: string, tol = 30) => hintText(hole, diagnose(b, sr, hole, pitch(b, sr), tol));
 const holes = [...new Set(LESSONS.flatMap((l) => l.seq))];
 
 describe.each([44100, 48000])('Por que a nota não foi aceita (%i Hz)', (sr) => {
@@ -54,7 +54,7 @@ describe('Mensagens', () => {
   });
 
   it('silêncio não gera aviso', () => {
-    expect(lessonHint(new Float32Array(N), 48000, '6', 0, 30)).toBeNull();
+    expect(diagnose(new Float32Array(N), 48000, '6', 0, 30)).toBeNull();
   });
 
   it('só aparece se o motivo persistir', () => {

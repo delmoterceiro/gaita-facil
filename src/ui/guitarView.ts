@@ -1,54 +1,51 @@
-// Telas do violão: afinador e lições de notas soltas.
+// Telas do violão: afinador e lições (notas, acordes, trocas, batidas e dedilhado).
+import { getAudioContext } from '../audio/context';
 import { pluck } from '../audio/pluck';
+import { beep, silence, string } from '../audio/voice';
 import { noteName } from '../harmonica/harmonica';
-import { OPEN, PluckChecker, STRINGS, Tuner, midiOf, posName, type Pos } from '../guitar/guitar';
-import { GUITAR_LESSONS, type GuitarLesson } from '../guitar/lessons';
+import { CHORD, chordPositions } from '../guitar/chords';
+import { OPEN, PluckChecker, STRINGS, Tuner, midiOf, posName } from '../guitar/guitar';
+import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, type GuitarLesson, type PlayLesson, type PlayPosition } from '../guitar/lessons';
+import { CHAPTERS } from '../theory/chapters';
 import { saveProgress, type Progress } from '../storage';
-import { $, escapeHtml } from './dom';
+import { $, escapeHtml, setLabel } from './dom';
+import { chordDiagram, fretboard } from './guitarArt';
 
 const REPLAY_SECONDS = 3;
 const NEXT_SECONDS = 6;
-const FRETS = 5;
+/** Compassos tocados em "Ouvir". */
+const LISTEN_BARS = 4;
+/** Corda de cada dedo da mão direita. */
+const FINGER_STRING: Record<string, number> = { i: 3, m: 2, a: 1 };
 
 export interface GuitarView {
   show(tab: 'afi' | 'vio' | null): void;
   tick(f: number, level: number, dt: number): void;
   mic(): void;
+  /** Exercício no tempo ou exemplo tocando. */
+  readonly busy: boolean;
+}
+interface Deps {
+  getTol: () => number;
+  muteUntil: (t: number) => void;
+  micLive: () => boolean;
+  openTheory: (id: string) => void;
+  openSheets: () => void;
 }
 
-/** Braço deitado, como numa tablatura: 1ª corda em cima, pestana à esquerda. */
-function fretboard(p: Pos): string {
-  const x0 = 78;
-  const w = 54;
-  const y = (s: number): number => 22 + (s - 1) * 26;
-  let h = `<svg viewBox="0 0 ${x0 + FRETS * w + 8} 182" role="img" aria-label="${posName(p)}"><rect class="wood" x="${x0}" y="10" width="${FRETS * w}" height="154" rx="3"/>`;
-  for (let f = 0; f <= FRETS; f++) h += `<path class="${f ? 'fret' : 'nut'}" d="M${x0 + f * w} 10V164"/>`;
-  for (let f = 1; f <= FRETS; f++) h += `<text class="fn" x="${x0 + (f - 0.5) * w}" y="179">${f}</text>`;
-  for (let s = 1; s <= 6; s++) {
-    const on = s === p.s ? ' on' : '';
-    h += `<path class="string${on}" stroke-width="${(1 + s * 0.45).toFixed(2)}" d="M${x0 - 22} ${y(s)}H${x0 + FRETS * w}"/>`;
-    h += `<text class="sn${on}" x="4" y="${y(s) + 5}">${s}ª ${noteName(OPEN[s])}</text>`;
-  }
-  const cx = x0 + (p.f - 0.5) * w;
-  h += p.f
-    ? `<circle class="dot" cx="${cx}" cy="${y(p.s)}" r="14"/><text class="dt" x="${cx}" y="${y(p.s) + 6}">${p.f}</text>`
-    : `<circle class="open" cx="${x0 - 13}" cy="${y(p.s)}" r="8"/>`;
-  return h + '</svg>';
-}
-
-export function createGuitarView(progress: Progress, getTol: () => number, muteUntil: (t: number) => void, micLive: () => boolean): GuitarView {
+export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   let tab: 'afi' | 'vio' | null = null;
 
   // ----- afinador -----
   const tuner = new Tuner();
-  const idle = (): string => (micLive() ? 'Toque uma corda e deixe soar.' : 'Ligue o microfone e toque uma corda.');
+  const idle = (): string => (d.micLive() ? 'Toque uma corda e deixe soar.' : 'Ligue o microfone e toque uma corda.');
   $('a-strings').innerHTML = STRINGS.map((s) => `<button data-s="${s}" aria-pressed="false"><b>${noteName(OPEN[s])}</b><small>${s}ª</small></button>`).join('');
   $('a-strings').onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
     if (!b) return;
     const s = Number(b.dataset.s);
     tuner.chosen = s;
-    muteUntil(pluck([OPEN[s]]));
+    d.muteUntil(pluck([OPEN[s]]));
     showTuner(s, null, `Ouça e toque a ${s}ª corda.`);
   };
   $('a-auto').onclick = () => {
@@ -75,71 +72,108 @@ export function createGuitarView(progress: Progress, getTol: () => number, muteU
 
   // ----- lições -----
   let idx = Math.max(0, GUITAR_LESSONS.findIndex((l) => l.id === progress.at.vio));
-  let check = new PluckChecker(GUITAR_LESSONS[idx].seq);
+  let check = new PluckChecker([]);
   let timer = 0;
   /** Segundos até recomeçar (0 = valendo). */
   let count = 0;
   let goCue = false;
   let finished = false;
   const lesson = (): GuitarLesson => GUITAR_LESSONS[idx];
+  const moduleOf = (l: GuitarLesson): (typeof GUITAR_MODULES)[number] => GUITAR_MODULES.find((m) => m.items.includes(l))!;
   const hits = (): number => progress.hits[lesson().id] || 0;
   const say = (t: string): void => {
     $('v-msg').textContent = t;
   };
-  const intro = (): string => (micLive() ? 'Toque a nota mostrada e deixe soar.' : 'Ligue o microfone para o app conferir.');
+  const intro = (): string => {
+    const l = lesson();
+    if (l.kind === 'read') return '';
+    if (l.kind === 'play') return 'Ouça uma vez e toque em "No tempo". O app marca a batida, mas não confere.';
+    return d.micLive() ? 'Toque a nota mostrada e deixe soar.' : 'Ligue o microfone para o app conferir.';
+  };
 
-  $('v-sel').innerHTML = GUITAR_LESSONS.map((l, i) => `<option value="${i}">${escapeHtml(l.title)}</option>`).join('');
-  $('v-sel').onchange = (e) => open(Number((e.target as HTMLSelectElement).value));
+  $('v-mod').innerHTML = GUITAR_MODULES.map((m) => `<option value="${m.id}">${escapeHtml(m.title)}</option>`).join('');
+  $('v-mod').onchange = (e) => open(GUITAR_LESSONS.indexOf(GUITAR_MODULES.find((m) => m.id === (e.target as HTMLSelectElement).value)!.items[0]));
+  $('v-sel').onchange = (e) => open(GUITAR_LESSONS.findIndex((l) => l.id === (e.target as HTMLSelectElement).value));
 
   function stop(): void {
     clearInterval(timer);
     count = 0;
     goCue = false;
+    halt();
   }
 
   function open(i: number): void {
     stop();
     idx = i;
     finished = false;
-    progress.at.vio = lesson().id;
-    if (hits() >= lesson().times) progress.hits[lesson().id] = 0; // refazer pede novos acertos
+    const l = lesson();
+    progress.at.vio = l.id;
+    if (l.times && hits() >= l.times) progress.hits[l.id] = 0; // refazer pede novos acertos
     saveProgress(progress);
+    const m = moduleOf(l);
+    const names = numbered(m);
+    $('v-sel').innerHTML = m.items.map((x, k) => `<option value="${x.id}">${escapeHtml(names[k])}</option>`).join('');
+    if (l.kind === 'play') $<HTMLSelectElement>('v-bpm').value = String(l.bpm);
     again();
   }
 
   function again(): void {
-    check = new PluckChecker(lesson().seq);
+    const l = lesson();
+    check = new PluckChecker(l.kind === 'notes' ? l.seq : []);
     say(intro());
     render();
   }
 
   function render(): void {
     const l = lesson();
-    const p = l.seq[Math.min(check.step, l.seq.length - 1)];
     const wait = count > 0;
-    // na espera, o braço já mostra a primeira nota da próxima tentativa
-    const shown = wait ? l.seq[0] : p;
-    $<HTMLSelectElement>('v-sel').value = String(idx);
+    $<HTMLSelectElement>('v-mod').value = moduleOf(l).id;
+    $<HTMLSelectElement>('v-sel').value = l.id;
     $('v-text').textContent = l.text;
-    $('v-hits').textContent = `Acertos: ${hits()} de ${l.times}`;
-    $('v-board').innerHTML = fretboard(shown);
-    $('v-inst').textContent = finished ? 'Muito bem!' : wait ? 'Espere…' : `${goCue ? 'Agora! ' : ''}${posName(p)}`;
-    $('v-inst').dataset.air = finished ? 'ok' : '';
-    $('v-pulse').classList.toggle('hide', !wait);
-    $('v-pulse').textContent = String(count);
+    $('v-hits').textContent = l.times ? `${l.kind === 'play' ? 'Vezes sem parar' : 'Acertos'}: ${hits()} de ${l.times}` : '';
+    $('v-pulse').classList.toggle('hide', !wait && !pos);
+    $('v-pulse').classList.toggle('wait', wait || !!pos?.counting);
+    $('v-pulse').textContent = String(wait ? count : pos?.beat ?? '');
     $('v-stage').classList.toggle('vwait', wait);
-    $('v-seq').innerHTML = l.seq
-      .map((q, i) => `<span class="chip${i < check.step ? ' ok' : i === check.step ? ' cur' : ''}">${noteName(midiOf(q))}<small>${q.s}ª ${q.f ? 'casa ' + q.f : 'solta'}</small></span>`)
-      .join('');
+    $('v-stage').classList.toggle('hide', l.kind === 'read');
+    $('v-links').classList.toggle('hide', l.kind !== 'read');
+    $('v-bpmbox').classList.toggle('hide', l.kind !== 'play');
+    $('v-rate').classList.toggle('hide', !asking);
     $('v-again').classList.toggle('hide', !finished);
+    $('v-tempo').classList.toggle('hide', l.kind !== 'play');
+    $('v-listen').classList.toggle('hide', l.kind === 'read');
+    setLabel('v-listen', example ? 'Parar' : 'Ouvir', example ? 'stop' : 'ear');
+    setLabel('v-tempo', pos && !example ? 'Parar' : 'No tempo', pos && !example ? 'stop' : 'time');
     $('v-next').toggleAttribute('disabled', idx === GUITAR_LESSONS.length - 1);
+    setLabel('v-next', l.kind === 'read' ? 'Próxima' : 'Pular');
+    $('v-inst').dataset.air = finished ? 'ok' : '';
+    if (l.kind === 'notes') {
+      // na espera, o braço já mostra a primeira nota da próxima tentativa
+      const at = wait ? 0 : Math.min(check.step, l.seq.length - 1);
+      const p = l.seq[at];
+      const finger = l.fingers ? `${l.fingers[at]} · ` : '';
+      $('v-board').innerHTML = l.chords ? chordDiagram(CHORD[l.chords[at]], p.s) : fretboard(p);
+      $('v-inst').textContent = finished ? 'Muito bem!' : wait ? 'Espere…' : `${goCue ? 'Agora! ' : ''}${finger}${posName(p)}`;
+      $('v-seq').innerHTML = l.seq
+        .map((q, i) => `<span class="chip${i < check.step ? ' ok' : i === check.step ? ' cur' : ''}">${l.fingers?.[i] ?? noteName(midiOf(q))}<small>${q.s}ª ${q.f ? 'casa ' + q.f : 'solta'}</small></span>`)
+        .join('');
+    } else if (l.kind === 'play') renderPlay(l);
+    else {
+      $('v-links').innerHTML =
+        l.chapters.map((id) => `<button data-ch="${id}">Ver teoria: ${escapeHtml(CHAPTERS.find((c) => c.id === id)!.title)}</button>`).join('') +
+        (l.songs ? '<button class="main" data-songs>Abrir Cifras</button>' : '');
+    }
   }
 
-  function done(): void {
+  function success(): void {
     const l = lesson();
     progress.hits[l.id] = hits() + 1;
     saveProgress(progress);
     if (hits() < l.times) {
+      if (l.kind === 'play') {
+        render();
+        return say(`Boa! ${hits()} de ${l.times}. Toque em "No tempo" para mais uma.`);
+      }
       count = REPLAY_SECONDS;
       say(`Boa! Acerto ${hits()} de ${l.times}.`);
       render();
@@ -153,30 +187,133 @@ export function createGuitarView(progress: Progress, getTol: () => number, muteU
     }
     finished = true;
     render();
-    if (idx + 1 === GUITAR_LESSONS.length) return say('Você concluiu as notas soltas. Parabéns!');
+    const next = GUITAR_LESSONS[idx + 1];
+    if (!next) return say('Você concluiu o curso de violão. Parabéns!');
+    const text = moduleOf(next) === moduleOf(l) ? 'Lição concluída!' : 'Módulo concluído!';
     let n = NEXT_SECONDS;
-    say(`Lição concluída! Próxima em ${n}…`);
+    say(`${text} Próxima em ${n}…`);
     timer = window.setInterval(() => {
-      if (--n > 0) return say(`Lição concluída! Próxima em ${n}…`);
+      if (--n > 0) return say(`${text} Próxima em ${n}…`);
       open(idx + 1);
     }, 1000);
   }
 
+  // ----- acordes no tempo -----
+  const nodes: OscillatorNode[] = [];
+  let raf = 0;
+  let pos: PlayPosition | null = null;
+  let example = false;
+  /** Terminou: pergunta se deu certo. */
+  let asking = false;
+
+  function renderPlay(l: PlayLesson): void {
+    const bar = pos?.bar ?? 0;
+    const next = l.bars.slice(bar + 1).find((c) => c !== l.bars[bar]);
+    $('v-board').innerHTML =
+      `<div class="two"><div>${chordDiagram(CHORD[l.bars[bar]])}</div>` +
+      (next ? `<div class="after"><p>Depois</p>${chordDiagram(CHORD[next])}</div>` : '<div class="after"></div>') + '</div>';
+    $('v-inst').textContent = finished ? 'Muito bem!' : asking ? 'Conseguiu sem parar?' : !pos ? l.bars[0] : example ? `Ouça: ${l.bars[bar]}` : pos.counting ? 'Espere…' : l.bars[bar];
+    $('v-seq').innerHTML =
+      l.pattern.map((s, i) => `<span class="chip stroke${pos && i === pos.slot ? ' cur' : ''}">${s}</span>`).join('') +
+      `<p class="vbars">${l.bars.map((c, i) => `<span class="${pos && !pos.counting ? (i === bar ? 'cur' : i < bar ? 'past' : '') : ''}">${c}</span>`).join('')}</p>`;
+  }
+
+  /** Para o que estiver soando; não conta como tocado. */
+  function halt(): void {
+    cancelAnimationFrame(raf);
+    silence(nodes);
+    if (pos) d.muteUntil(performance.now() + 400);
+    pos = null;
+    example = false;
+    asking = false;
+  }
+
+  function run(listen: boolean): void {
+    const full = lesson();
+    if (full.kind !== 'play') return;
+    stop();
+    finished = false;
+    if (hits() >= full.times) progress.hits[full.id] = 0;
+    const l: PlayLesson = listen ? { ...full, bars: full.bars.slice(0, LISTEN_BARS) } : full;
+    example = listen;
+    d.muteUntil(Infinity);
+    const ac = getAudioContext();
+    const spb = 60 / Number($<HTMLSelectElement>('v-bpm').value);
+    const t0 = ac.currentTime + 0.15;
+    const skip = listen ? l.meter : 0; // o exemplo começa sem contagem
+    const slot = (l.meter / l.pattern.length) * spb;
+    if (listen) {
+      l.bars.forEach((name, b) => l.pattern.forEach((s, i) => {
+        const at = t0 + b * l.meter * spb + i * slot;
+        const all = chordPositions(CHORD[name]);
+        const hand = s === '↓' ? all : s === '↑' ? all.slice(-3).reverse() : s === 'p' ? [all[0]] : all.filter((p) => p.s === FINGER_STRING[s]);
+        hand.forEach((p, k) => nodes.push(string(ac, midiOf(p), at + k * 0.015, s === '↓' || s === '↑' ? slot * 1.8 : spb * 1.5, hand.length > 1 ? 0.1 : 0.25)));
+      }));
+    } else for (let b = 0; b < (l.bars.length + 1) * l.meter; b++) nodes.push(beep(ac, 'square', b % l.meter ? 900 : 1300, t0 + b * spb, 0.05, 0.08));
+    let key = '';
+    const tick = (): void => {
+      pos = playPosition(l, Math.max(0, (ac.currentTime - t0) / spb) + skip);
+      if (!pos) {
+        halt();
+        asking = !listen;
+        say(listen ? 'Agora é a sua vez: toque em "No tempo".' : 'Seja sincero: vale se a mão direita não parou, mesmo com alguma corda abafada.');
+        d.muteUntil(performance.now() + 400);
+        return render();
+      }
+      const k = [pos.counting, pos.beat, pos.bar, pos.slot].join();
+      if (k !== key) {
+        key = k;
+        render();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    say(listen ? 'Ouça e siga o desenho.' : 'Toque junto com a batida. Se errar, continue.');
+    tick();
+  }
+
+  $('v-tempo').onclick = () => {
+    if (!pos || example) return run(false);
+    stop();
+    again();
+  };
+  $('v-yes').onclick = () => {
+    asking = false;
+    success();
+  };
+  $('v-no').onclick = () => {
+    asking = false;
+    say('Sem problema. Diminua a velocidade e tente de novo.');
+    render();
+  };
   $('v-again').onclick = () => open(idx);
   $('v-listen').onclick = () => {
-    if (finished || count) return;
-    muteUntil(pluck((check.step ? [lesson().seq[check.step]] : lesson().seq).map(midiOf)));
+    const l = lesson();
+    if (l.kind === 'play') {
+      if (!example) return run(true);
+      stop();
+      return again();
+    }
+    if (l.kind !== 'notes' || finished || count) return;
+    d.muteUntil(pluck((check.step ? [l.seq[check.step]] : l.seq).map(midiOf)));
     say(check.step ? 'Ouça a nota da vez e toque.' : 'Ouça a sequência inteira; depois toque.');
   };
   $('v-next').onclick = () => {
-    if (idx + 1 < GUITAR_LESSONS.length) open(idx + 1);
+    if (idx + 1 === GUITAR_LESSONS.length) return;
+    open(idx + 1);
+    window.scrollTo(0, 0);
+  };
+  $('v-links').onclick = (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (b?.dataset.ch) d.openTheory(b.dataset.ch);
+    else if (b) d.openSheets();
   };
 
   return {
+    get busy() {
+      return !!pos;
+    },
     show(t) {
       tab = t;
-      $('p-afi').classList.toggle('hide', t !== 'afi');
-      $('p-vio').classList.toggle('hide', t !== 'vio');
       stop();
       if (t === 'afi') showTuner(tuner.chosen, null, idle());
       if (t === 'vio') open(idx);
@@ -188,18 +325,18 @@ export function createGuitarView(progress: Progress, getTol: () => number, muteU
         if (r) showTuner(r.s, r.cents, r.text, r.state);
         return;
       }
-      if (tab !== 'vio' || count || finished) return;
-      const ev = check.push(f, level, dt, getTol());
+      if (tab !== 'vio' || lesson().kind !== 'notes' || count || finished) return;
+      const ev = check.push(f, level, dt, d.getTol());
       if (!ev) return;
       if (ev.type === 'hint') return say(ev.text);
       goCue = false;
-      if (ev.type === 'done') return done();
+      if (ev.type === 'done') return success();
       say('Boa!');
       render();
     },
     mic() {
       if (tab === 'afi') showTuner(tuner.chosen, null, idle());
-      if (tab === 'vio' && !count && !finished) say(intro());
+      if (tab === 'vio' && lesson().kind === 'notes' && !count && !finished) say(intro());
     },
   };
 }

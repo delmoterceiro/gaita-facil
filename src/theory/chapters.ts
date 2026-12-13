@@ -18,6 +18,8 @@ export interface Example {
   bpm?: number;
   /** Marca a batida junto. */
   click?: boolean;
+  /** Som de corda, em vez de sopro. */
+  guitar?: boolean;
 }
 
 export type Exercise =
@@ -37,21 +39,32 @@ export interface Chapter {
   id: string;
   title: string;
   text: string;
+  /** Como isso aparece em cada instrumento. */
+  gaita?: string;
+  violao?: string;
+  /** Desenho que acompanha o texto. */
+  art?: 'violao' | 'acorde';
   examples: Example[];
-  exercise: Exercise;
+  /** Exercício com a gaita. */
+  exercise?: Exercise;
 }
 
 /** Notas seguidas, todas com a mesma duração. */
 const run = (midis: number[], beats = 1): ExampleNote[] => midis.map((midi) => ({ midi, beats }));
 const SCALE = [72, 74, 76, 77, 79, 81, 83, 84];
 
-export const GROUPS: { title: string; chapters: Chapter[] }[] = [
+export type Area = 'comum' | 'gaita' | 'violao';
+
+export const GROUPS: { title: string; area: Area; chapters: Chapter[] }[] = [
   {
     title: '1. O som',
+    area: 'comum',
     chapters: [
       {
         id: '1.1', title: 'Grave e agudo',
-        text: 'Altura é o quanto um som é grave (grosso) ou agudo (fino). Na gaita, em geral, quanto maior o número do furo, mais agudo o som. Altura não é volume: um som agudo pode ser bem fraquinho.',
+        text: 'Altura é o quanto um som é grave (grosso) ou agudo (fino). Altura não é volume: um som agudo pode ser bem fraquinho.',
+        gaita: 'Em geral, quanto maior o número do furo, mais agudo o som.',
+        violao: 'A corda mais grossa é a mais grave. Na mesma corda, quanto maior o número da casa, mais agudo o som.',
         examples: [
           { label: 'Grave', notes: run([60], 2) },
           { label: 'Agudo', notes: run([84], 2) },
@@ -60,7 +73,9 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '1.2', title: 'Volume',
-        text: 'Volume é a força do som: fraco ou forte. A nota continua a mesma, só muda a quantidade de ar. Na gaita, pouco ar já basta: forte não quer dizer soprar com toda a força.',
+        text: 'Volume é a força do som: fraco ou forte. A nota continua a mesma.',
+        gaita: 'Só muda a quantidade de ar, e pouco ar já basta: forte não quer dizer soprar com toda a força.',
+        violao: 'Só muda a força com que você puxa a corda. Puxar forte demais faz a corda bater no braço e zumbir.',
         examples: [
           { label: 'Fraco', notes: [{ midi: 72, beats: 2, vol: 0.07 }] },
           { label: 'Forte', notes: [{ midi: 72, beats: 2, vol: 0.45 }] },
@@ -69,7 +84,9 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '1.3', title: 'Timbre',
-        text: 'Timbre é a "cor" do som. É ele que deixa você reconhecer a gaita, o violão ou uma voz, mesmo quando fazem a mesma nota. Na gaita, as mãos e a boca mudam o timbre.',
+        text: 'Timbre é a "cor" do som. É ele que deixa você reconhecer a gaita, o violão ou uma voz, mesmo quando fazem a mesma nota.',
+        gaita: 'As mãos e a boca mudam o timbre.',
+        violao: 'Puxar a corda perto da boca dá um som doce; perto do cavalete, mais brilhante.',
         examples: [
           { label: 'Som liso', notes: [{ midi: 72, beats: 2, wave: 'sine' }] },
           { label: 'Som áspero', notes: [{ midi: 72, beats: 2, wave: 'sawtooth', vol: 0.15 }] },
@@ -79,6 +96,8 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       {
         id: '1.4', title: 'Duração',
         text: 'Duração é quanto tempo a nota soa. Ela se conta em batidas: no compasso mais comum, a semínima vale 1, a mínima vale 2 e a semibreve vale 4.',
+        gaita: 'A nota dura enquanto houver ar.',
+        violao: 'A corda vai sumindo sozinha. Para a nota durar, mantenha o dedo apertado.',
         examples: [
           { label: '1 batida', notes: run([72], 1) },
           { label: '2 batidas', notes: run([72], 2) },
@@ -90,10 +109,13 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
   },
   {
     title: '2. As notas',
+    area: 'comum',
     chapters: [
       {
         id: '2.1', title: 'Por que há mais de um Dó?',
-        text: 'Os nomes são só sete: Dó, Ré, Mi, Fá, Sol, Lá e Si. Depois do Si, eles recomeçam, mais agudos. Na sua gaita, o Dó está no 1, 4, 7 e 10 soprados; de um Dó ao próximo há uma oitava. Já o -2 e o 3 são o mesmo Sol, na mesma altura.',
+        text: 'Os nomes são só sete: Dó, Ré, Mi, Fá, Sol, Lá e Si. Depois do Si, eles recomeçam, mais agudos. De um Dó ao próximo há uma oitava.',
+        gaita: 'O Dó está no 1, 4, 7 e 10 soprados. Já o -2 e o 3 são o mesmo Sol, na mesma altura.',
+        violao: 'A 6ª e a 1ª cordas soltas são Mi, com duas oitavas de distância.',
         examples: [
           { label: 'Os 4 Dós', notes: run([60, 72, 84, 96]) },
           { label: 'Do Dó ao Dó', notes: run(SCALE, 0.5) },
@@ -103,6 +125,8 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       {
         id: '2.2', title: 'Semitom',
         text: 'Semitom é a menor distância entre duas notas na nossa música. Entre Mi e Fá e entre Si e Dó há só um semitom: são notas "vizinhas de porta".',
+        gaita: 'Do 5 soprado ao 5 aspirado há um semitom.',
+        violao: 'Uma casa é um semitom.',
         examples: [
           { label: 'Mi → Fá', notes: run([76, 77]) },
           { label: 'Si → Dó', notes: run([83, 84]) },
@@ -111,7 +135,9 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '2.3', title: 'Tom',
-        text: 'Tom é a distância de dois semitons. De Dó a Ré há um tom, porque existe uma nota no meio: o Dó# (Dó sustenido). Compare com o semitom: o passo do tom é maior.',
+        text: 'Tom é a distância de dois semitons. De Dó a Ré há um tom, porque existe uma nota no meio: o Dó# (Dó sustenido).',
+        gaita: 'Do 4 soprado ao 4 aspirado há um tom.',
+        violao: 'Um tom são duas casas na mesma corda.',
         examples: [
           { label: 'Tom: Dó → Ré', notes: run([72, 74]) },
           { label: 'Semitom: Mi → Fá', notes: run([76, 77]) },
@@ -119,8 +145,10 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
         exercise: { kind: 'seq', task: 'Toque 4, -4 e 5: de uma nota à outra, sempre um tom.', seq: ['4', '-4', '5'], done: 'Isso! Dó-Ré e Ré-Mi: dois tons.' },
       },
       {
-        id: '2.4', title: 'Gaita em Dó: o outro "tom"',
-        text: 'A palavra "tom" tem outro sentido: tonalidade, a nota que é a "casa" da música. Sua gaita é em Dó, então muitas melodias descansam no Dó. Parar em outra nota pode dar a sensação de que falta algo.',
+        id: '2.4', title: 'Tonalidade: o outro "tom"',
+        text: 'A palavra "tom" tem outro sentido: tonalidade, a nota que é a "casa" da música. Uma música em Dó costuma descansar no Dó. Parar em outra nota pode dar a sensação de que falta algo.',
+        gaita: 'Sua gaita é em Dó, então muitas melodias descansam no 4 ou no 7.',
+        violao: 'O último acorde da música quase sempre dá nome ao tom.',
         examples: [
           { label: 'Fica no ar', notes: run([72, 76, 79, 76, 74]) },
           { label: 'Chega em casa', notes: run([72, 76, 79, 76, 74, 72]) },
@@ -129,7 +157,9 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '2.5', title: 'Escala de Dó',
-        text: 'Escala é uma fila de notas em ordem. A escala maior segue sempre estes passos: tom, tom, semitom, tom, tom, tom, semitom. Do 4 ao 7, a gaita traz essa escala pronta.',
+        text: 'Escala é uma fila de notas em ordem. A escala maior segue sempre estes passos: tom, tom, semitom, tom, tom, tom, semitom.',
+        gaita: 'Do 4 ao 7, a gaita traz essa escala pronta.',
+        violao: 'Ela está na última parte do módulo Notas soltas: da 5ª corda, casa 3, à 2ª corda, casa 1.',
         examples: [{ label: 'Ouvir a escala', notes: run(SCALE), bpm: 80 }],
         exercise: { kind: 'seq', task: 'Toque a escala. Atenção ao -6 → -7: são duas aspiradas seguidas.', seq: ['4', '-4', '5', '-5', '6', '-6', '-7', '7'], done: 'Isso! Você tocou a escala de Dó maior completa.' },
       },
@@ -137,6 +167,7 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
   },
   {
     title: '3. O ritmo',
+    area: 'comum',
     chapters: [
       {
         id: '3.1', title: 'Pulso e andamento',
@@ -149,7 +180,9 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '3.2', title: 'Compasso',
-        text: 'Compasso é um grupo de batidas. O mais comum tem quatro: 1, 2, 3, 4. A primeira costuma ser um pouco mais forte. Nas canções do app, as barras separam os compassos.',
+        text: 'Compasso é um grupo de batidas. O mais comum tem quatro: 1, 2, 3, 4. A primeira costuma ser um pouco mais forte.',
+        gaita: 'Nas canções do app, as barras separam os compassos.',
+        violao: 'No tempo 1 costuma entrar o baixo, com o polegar.',
         examples: [
           { label: 'Dois compassos', click: true, notes: [72, 72, 72, 72, 79, 79, 79, 79].map((midi, i) => ({ midi, beats: 1, vol: i % 4 ? 0.2 : 0.45 })) },
         ],
@@ -157,13 +190,17 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
       {
         id: '3.3', title: 'Colcheia',
-        text: 'Colcheia é a nota de meia batida, no compasso mais comum. Cabem duas em cada batida; para contar, diga "1 e 2 e 3 e 4 e". Separe as notas com a língua, como em "tá-tá".',
+        text: 'Colcheia é a nota de meia batida, no compasso mais comum. Cabem duas em cada batida; para contar, diga "1 e 2 e 3 e 4 e".',
+        gaita: 'Separe as notas com a língua, como em "tá-tá".',
+        violao: 'Na batida, a mão desce no número e sobe no "e". Nas notas soltas, alterne o indicador e o médio.',
         examples: [{ label: 'Tá, tá, tá-tá, tá', click: true, notes: [1, 1, 0.5, 0.5, 1].map((beats) => ({ midi: 72, beats })) }],
         exercise: { kind: 'pulse', task: 'Toque: tá, tá, tá-tá, tá. As duas do meio são colcheias.', bars: [bar('4 4 4:0.5 4:0.5 4'), bar('4 4 4:0.5 4:0.5 4')] },
       },
       {
         id: '3.4', title: 'Pausa',
-        text: 'Pausa é o silêncio que faz parte da música. Ela também tem duração e deve ser contada. Na gaita, é uma boa hora para acertar a respiração.',
+        text: 'Pausa é o silêncio que faz parte da música. Ela também tem duração e deve ser contada.',
+        gaita: 'É uma boa hora para acertar a respiração.',
+        violao: 'Encoste a mão nas cordas para o som parar na hora certa.',
         examples: [
           { label: 'Três notas e uma pausa', click: true, notes: [72, 72, 72, null, 72, 72, 72, null].map((midi) => ({ midi, beats: 1 })) },
         ],
@@ -189,23 +226,126 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
       },
     ],
   },
+  {
+    title: '4. Acordes e músicas',
+    area: 'comum',
+    chapters: [
+      {
+        id: '4.1', title: 'O que é um acorde',
+        text: 'Acorde são três ou mais notas diferentes soando juntas. O acorde de Dó, por exemplo, junta Dó, Mi e Sol.',
+        gaita: 'Sopre o 4, o 5 e o 6 ao mesmo tempo: sai o acorde de Dó.',
+        violao: 'Uma mão prende as notas e a outra toca as cordas. Algumas notas se repetem, mais graves ou mais agudas.',
+        examples: [{ label: 'Uma por uma', notes: run([60, 64, 67]) }, { label: 'Juntas', bpm: 75, notes: [{ midi: null, beats: 2, chord: [60, 64, 67] }] }],
+        exercise: { kind: 'ear', task: 'Sopre só o 4; depois, abra um pouco a boca e sopre 4, 5 e 6 juntos. Ouça a diferença.' },
+      },
+      {
+        id: '4.2', title: 'Maior e menor',
+        text: 'A nota do meio do acorde é a terça. A quatro semitons da primeira nota, o acorde é maior e costuma soar mais claro. A três, é menor e costuma soar mais triste.',
+        gaita: 'Soprando 4, 5 e 6 sai Dó maior. Aspirando os mesmos furos, Ré menor.',
+        violao: 'De E (Mi maior) para Em (Mi menor) muda uma nota só: basta soltar o dedo da 3ª corda.',
+        examples: [{ label: 'Dó maior', bpm: 75, notes: [{ midi: null, beats: 2, chord: [60, 64, 67] }] }, { label: 'Dó menor', bpm: 75, notes: [{ midi: null, beats: 2, chord: [60, 63, 67] }] }],
+        exercise: { kind: 'ear', task: 'Sopre 4, 5 e 6 juntos; depois, aspire os mesmos furos. Qual soa mais triste?' },
+      },
+      {
+        id: '4.3', title: 'Arpejo',
+        text: 'Arpejo é o acorde com uma nota de cada vez. Serve para acompanhar com delicadeza e aparece dentro de muitas melodias.',
+        gaita: 'Toque 4, 5, 6 e 7 soprados: é o arpejo de Dó.',
+        violao: 'É a base do dedilhado: a mão esquerda segura o acorde e a direita toca corda por corda.',
+        examples: [{ label: 'Acorde de Dó, nota a nota', notes: run([60, 64, 67, 72, 67, 64, 60], 0.5) }],
+        exercise: { kind: 'seq', task: 'Toque 4, 5, 6 e 7, sempre soprando.', seq: ['4', '5', '6', '7'], done: 'Isso! Você tocou o arpejo de Dó.' },
+      },
+      {
+        id: '4.4', title: 'Acordes que combinam',
+        text: 'Em cada tom, três acordes aparecem mais: os que nascem da 1ª, da 4ª e da 5ª notas da escala. No tom de Dó, são Dó, Fá e Sol. Muita música usa só esses três.',
+        gaita: 'Soprar dá o acorde de Dó. Aspirar do 1 ao 4 dá o de Sol.',
+        violao: 'No tom de Sol: G, C e D. No tom de Lá: A, D e E.',
+        examples: [{ label: 'Dó, Fá, Sol, Dó', bpm: 75, notes: [{ midi: null, beats: 2, chord: [60, 64, 67] }, { midi: null, beats: 2, chord: [60, 65, 69] }, { midi: null, beats: 2, chord: [59, 62, 67] }, { midi: null, beats: 2, chord: [60, 64, 67] }] }],
+        exercise: { kind: 'ear', task: 'Ouça o exemplo e sinta a volta para casa no último acorde.' },
+      },
+      {
+        id: '4.5', title: 'Partes de uma música',
+        text: 'Introdução é o começo, quase sempre sem voz. Estrofe é a parte que conta a história, com letra que muda. Refrão é a parte que volta igual e que todo mundo canta.',
+        gaita: 'Estude por partes: cada frase sozinha e só depois as emendas.',
+        violao: 'Marque na cifra onde começa cada parte e treine primeiro a troca mais difícil.',
+        examples: [],
+        exercise: { kind: 'ear', task: 'Escolha uma música de que você gosta e conte quantas vezes o refrão aparece.' },
+      },
+    ],
+  },
+  {
+    title: 'Só violão',
+    area: 'violao',
+    chapters: [
+      {
+        id: 'V.1', title: 'Partes do violão',
+        text: 'Toque numa parte do desenho, ou no nome dela, para ver para que serve.',
+        art: 'violao',
+        examples: [],
+      },
+      {
+        id: 'V.2', title: 'Cifra e desenho do acorde',
+        text: 'Cifra é o nome do acorde em letras: A é Lá, B é Si, C é Dó, D é Ré, E é Mi, F é Fá e G é Sol. Um "m" depois quer dizer menor, e o 7 pede mais uma nota.',
+        violao: 'No desenho, o braço está em pé: a 6ª corda fica à esquerda. A bolinha traz o número do dedo, o X é corda que não se toca e o O é corda solta.',
+        art: 'acorde',
+        examples: [{ label: 'Em', guitar: true, bpm: 75, notes: [{ midi: null, beats: 2, chord: [40, 47, 52, 55, 59, 64] }] }, { label: 'E', guitar: true, bpm: 75, notes: [{ midi: null, beats: 2, chord: [40, 47, 52, 56, 59, 64] }] }],
+      },
+      {
+        id: 'V.3', title: 'Os dedos p, i, m, a',
+        text: 'Na mão que toca as cordas, p é o polegar, i o indicador, m o médio e a o anelar. O mínimo quase não se usa.',
+        violao: 'O polegar cuida das cordas 6, 5 e 4. Os outros, em geral: i na 3ª, m na 2ª e a na 1ª. Deixe a mão parada e mexa só os dedos.',
+        examples: [{ label: 'p, i, m, a', guitar: true, notes: run([40, 55, 59, 64], 0.5) }],
+      },
+      {
+        id: 'V.4', title: 'A batida',
+        text: 'Bater é passar a mão por várias cordas de uma vez. A mão sobe e desce sem parar, como um pêndulo, mesmo quando não encosta nas cordas.',
+        violao: 'A seta ↓ é para baixo, rumo ao chão; a ↑ é para cima. Solte o punho: o movimento não vem do braço todo.',
+        examples: [{ label: 'Quatro para baixo', guitar: true, bpm: 75, notes: [{ midi: null, beats: 2, chord: [40, 47, 52, 55, 59, 64] }, { midi: null, beats: 2, chord: [40, 47, 52, 55, 59, 64] }] }],
+      },
+      {
+        id: 'V.5', title: 'A pestana',
+        text: 'Pestana é apertar várias cordas com o indicador deitado. É difícil para todo mundo no começo, e não é só questão de força.',
+        violao: 'Use a lateral do dedo, bem perto do traste, com o polegar atrás do braço. Comece pela casa 5, onde as cordas cedem mais. Doeu a mão ou o punho, pare.',
+        examples: [],
+      },
+    ],
+  },
+  {
+    title: 'Só gaita',
+    area: 'gaita',
+    chapters: [
+      {
+        id: 'G.1', title: 'Partes da gaita',
+        text: 'No meio fica o pente, com os dez furos. Em cima e embaixo dele estão as placas com as palhetas, lâminas de metal que vibram com o ar. As tampas protegem as palhetas e projetam o som.',
+        gaita: 'Guarde a gaita seca: bata de leve com os furos para baixo depois de tocar.',
+        examples: [],
+        exercise: { kind: 'ear', task: 'Olhe a sua gaita e ache o pente, as tampas e o número de cada furo.' },
+      },
+      {
+        id: 'G.2', title: 'Soprar e aspirar',
+        text: 'Cada furo tem duas palhetas: uma vibra quando você sopra e a outra quando aspira. Por isso, cada furo dá duas notas.',
+        gaita: 'Sopre e aspire com a garganta aberta, sem sugar. Em caso de tontura, pare e respire normalmente.',
+        examples: [{ label: '4 e -4', notes: run([72, 74]) }],
+        exercise: { kind: 'seq', task: 'Toque 4 e -4 duas vezes, sem tirar a boca.', seq: ['4', '-4', '4', '-4'], done: 'Isso! Um furo, duas notas.' },
+      },
+      {
+        id: 'G.3', title: 'As três regiões',
+        text: 'Do 1 ao 3 é a região grave; do 4 ao 7, a média; do 8 ao 10, a aguda. Só a média tem a escala completa.',
+        gaita: 'No grave, relaxe o queixo. No agudo, use um fio de ar. Do 7 em diante, aspirar dá uma nota mais grave que soprar no furo seguinte.',
+        examples: [{ label: 'Grave, média, aguda', notes: run([60, 72, 84, 96]) }],
+        exercise: { kind: 'seq', task: 'Toque 4, 6 e 7, sempre com pouco ar.', seq: ['4', '6', '7'], done: 'Isso! Essa é a região média.' },
+      },
+      {
+        id: 'G.4', title: 'Como o bend funciona',
+        text: 'Bend é fazer a nota descer sem trocar de furo. A língua muda o espaço dentro da boca, e as duas palhetas do furo passam a vibrar de outro jeito.',
+        gaita: 'Comece no -4: passe a língua de "i" para "ô", sem puxar mais forte. Leva dias ou semanas.',
+        examples: [],
+        exercise: { kind: 'ear', task: 'Sem a gaita, sussurre "iiii-ôôô" e sinta a língua recuar. É esse o movimento.' },
+      },
+    ],
+  },
 ];
 
-/** No violão, os trechos que falam da gaita são trocados. */
-export const FOR_GUITAR: Record<string, { title?: string; text: string }> = {
-  '1.1': { text: 'Altura é o quanto um som é grave (grosso) ou agudo (fino). No violão, a corda mais grossa é a mais grave, e quanto maior o número da casa, mais agudo o som. Altura não é volume: um som agudo pode ser bem fraquinho.' },
-  '1.2': { text: 'Volume é a força do som: fraco ou forte. A nota continua a mesma, só muda a força com que você puxa a corda. Puxar forte demais faz a corda bater no braço e zumbir.' },
-  '1.3': { text: 'Timbre é a "cor" do som. É ele que deixa você reconhecer a gaita, o violão ou uma voz, mesmo quando fazem a mesma nota. No violão, puxar a corda perto da boca dá um som doce; perto do cavalete, mais metálico.' },
-  '2.1': { text: 'Os nomes são só sete: Dó, Ré, Mi, Fá, Sol, Lá e Si. Depois do Si, eles recomeçam, mais agudos. De um Dó ao próximo há uma oitava. No violão, a 6ª e a 1ª cordas soltas são Mi, com duas oitavas de distância. A mesma nota também aparece em lugares diferentes: o Si da 2ª corda solta é igual ao da 3ª corda, casa 4.' },
-  '2.2': { text: 'Semitom é a menor distância entre duas notas. No violão é fácil de ver: uma casa é um semitom. Entre Mi e Fá, e entre Si e Dó, há só um semitom.' },
-  '2.3': { text: 'Tom é a soma de dois semitons: no violão, duas casas na mesma corda. É a distância de Dó a Ré e de Fá a Sol, por exemplo.' },
-  '2.4': { title: 'O outro "tom"', text: 'A palavra "tom" tem outro sentido: tonalidade, a nota que é a "casa" da música. Uma música em Dó costuma descansar no Dó. Parar em outra nota pode dar a sensação de que falta algo.' },
-  '2.5': { text: 'Escala é uma fila de notas em ordem. A escala maior segue sempre estes passos: tom, tom, semitom, tom, tom, tom, semitom. Ela está na lição 11, da 5ª corda, casa 3, à 2ª corda, casa 1.' },
-  '3.2': { text: 'Compasso é um grupo de batidas. O mais comum tem quatro: 1, 2, 3, 4. A primeira costuma ser um pouco mais forte; no violão, é onde entra o baixo, com o polegar.' },
-  '3.3': { text: 'Colcheia é a nota de meia batida, no compasso mais comum. Cabem duas em cada batida; para contar, diga "1 e 2 e 3 e 4 e". No violão, alterne o indicador e o médio.' },
-  '3.4': { text: 'Pausa é o silêncio que faz parte da música. Ela também tem duração e deve ser contada. No violão, encoste a mão nas cordas para o som parar na hora certa.' },
-};
-
+/** Todos os capítulos, na ordem da lista. */
 export const CHAPTERS: Chapter[] = GROUPS.flatMap((g) => g.chapters);
 
 /** Habilidade de cada lição e o capítulo que a explica. */

@@ -504,3 +504,52 @@ export function improvise(pool: string[], home: string, min = 12): SkillSession 
     },
   };
 }
+
+const READ_MISSES = 3;
+/** Lê a partitura sem os números: o furo só aparece depois de três erros. */
+export function readNotes(notes: SongNote[], end = 'Muito bem! Você leu todas as notas.'): SkillSession {
+  let step = 0;
+  let hold = 0;
+  let wrong = 0;
+  let misses = 0;
+  /** A mesma nota outra vez: é preciso soltar antes. */
+  let release = false;
+  return {
+    get done() {
+      return step >= notes.length;
+    },
+    view: () => ({
+      notes: notes.map((n, i) => ({ ...n, written: true, told: i === step && misses >= READ_MISSES })), step,
+      inst: step >= notes.length ? 'Muito bem!' : 'Que nota é?', progress: step / notes.length, targets: [], showHeard: true,
+    }),
+    push(f) {
+      if (f.midi === null || f.dip) {
+        hold = wrong = 0;
+        release = false;
+        return null;
+      }
+      const hole = notes[step].hole;
+      if (isRight(f, hole, 49)) {
+        wrong = 0;
+        if (release || (hold += f.dt) < 300) return null;
+        hold = misses = 0;
+        release = notes[++step]?.hole === hole;
+        return step >= notes.length ? end : release ? 'Isso! A próxima é igual: solte o ar e toque de novo.' : 'Isso!';
+      }
+      hold = 0;
+      // a nota anterior ainda soando não é erro
+      if (step && f.midi === HOLE_TO_MIDI[notes[step - 1].hole]) return null;
+      if ((wrong += f.dt) < 700) return null;
+      wrong = 0;
+      if (++misses >= READ_MISSES) return `É o ${hole}. ${act(hole)} e guarde o lugar dele na pauta.`;
+      return f.midi < HOLE_TO_MIDI[hole] ? 'A nota marcada está mais acima na pauta: é mais aguda.' : 'A nota marcada está mais abaixo na pauta: é mais grave.';
+    },
+  };
+}
+
+/** Notas sorteadas, sem repetir a anterior. */
+export function readRandom(pool: string[], count: number, rand: Random = Math.random): SkillSession {
+  const seq: string[] = [];
+  while (seq.length < count) seq.push(pick(pool, seq.at(-1), rand));
+  return readNotes(seq.map((h) => note(h)));
+}

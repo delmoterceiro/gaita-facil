@@ -8,7 +8,7 @@ import { HOLE_TO_MIDI } from '../src/harmonica/harmonica';
 import { BEATS_PER_BAR, songHoles } from '../src/lessons/course';
 import { MODULES } from '../src/lessons/modules';
 import { LEVELS, TimingJudge } from '../src/lessons/timing';
-import { bend, chord, echo, findNote, holdSteady, improvise, legato, softLoud, vibrato, waves, type SkillSession } from '../src/lessons/skills';
+import { bend, chord, echo, findNote, holdSteady, improvise, legato, readNotes, readRandom, softLoud, vibrato, waves, type SkillSession } from '../src/lessons/skills';
 import { HARMONICA, concat, noteTone, rng, silence, tone, type ToneOpts } from './synth';
 
 const SR = 44100;
@@ -170,6 +170,28 @@ describe('Ouvido e criação', () => {
     expect(s.done).toBe(false);
     drive(s, hole('4', 1.5));
     expect(s.done).toBe(true);
+  });
+});
+
+describe('Ler partitura', () => {
+  it('lê sem números, com nota repetida, e conclui', () => {
+    const s = readNotes([{ hole: '4', beats: 1 }, { hole: '4', beats: 1 }, { hole: '-4', beats: 1 }]);
+    const held = concat([hole('4', 1.2), silence(0.1)]);
+    drive(s, held);
+    expect(s.view().step).toBe(1); // uma nota longa não vale por duas
+    drive(s, concat([silence(0.2), hole('4', 0.7), silence(0.2), hole('-4', 0.7), silence(0.1)]));
+    expect(s.done).toBe(true);
+  });
+  it('erro diz para onde ir e, no terceiro, mostra o furo', () => {
+    const s = readNotes([{ hole: '6', beats: 1 }]);
+    const said = drive(s, hole('4', 3));
+    expect(said[0]).toContain('mais acima');
+    expect(said[2]).toContain('É o 6');
+    expect(s.view().notes[0].told).toBe(true);
+  });
+  it('sorteia sem repetir a nota anterior', () => {
+    const notes = readRandom(['4', '5', '6'], 30, rng(7)).view().notes.map((n) => n.hole);
+    expect(notes.every((h, i) => !i || h !== notes[i - 1])).toBe(true);
   });
 });
 

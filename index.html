@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Estudo Musical</title>
-<meta name="description" content="Curso de gaita diatônica em Dó para iniciantes, com detecção de nota pelo microfone.">
+<meta name="description" content="Gaita em Dó, violão e teoria musical para iniciantes, com detecção de nota pelo microfone.">
 <meta name="theme-color" content="#e4eef7">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,6 +36,7 @@
   <nav role="tablist">
     <button role="tab" id="t-afi" data-m="afi" aria-selected="false">Afinador</button>
     <button role="tab" id="t-vio" data-m="vio" aria-selected="false">Lições</button>
+    <button role="tab" id="t-cif" data-m="cif" aria-selected="false">Cifras</button>
     <button role="tab" id="t-det" data-m="det" aria-selected="true">Detector</button>
     <button role="tab" id="t-lic" data-m="lic" aria-selected="false">Lições</button>
     <button role="tab" id="t-mus" data-m="mus" aria-selected="false">Músicas</button>
@@ -74,20 +75,33 @@
 </section>
 
 <section class="wrap hide" id="p-vio">
-  <div class="picks vpick"><label><span>Lição</span><select id="v-sel"></select></label></div>
+  <div class="picks vpick"><label><span>Módulo</span><select id="v-mod"></select></label><label><span>Lição</span><select id="v-sel"></select></label></div>
   <p class="lhits" id="v-hits"></p>
   <p class="read" id="v-text"></p>
   <div id="v-stage">
     <div class="board" id="v-board"></div>
     <div class="say"><div class="instrow"><span class="pulse wait hide" id="v-pulse" aria-hidden="true"></span><div class="inst" id="v-inst" aria-live="polite"></div></div><p class="lstat" id="v-msg" aria-live="polite"></p></div>
+    <div class="ctl lact2 hide" id="v-rate"><button class="main" id="v-yes">Sim, consegui</button><button id="v-no">Ainda não</button></div>
     <div class="seq vseq" id="v-seq"></div>
   </div>
-  <div class="ctl lact2"><button id="v-again" class="hide">Repetir</button></div>
+  <div class="ctl vlinks hide" id="v-links"></div>
+  <div class="ctl lact2"><button id="v-again" class="hide">Repetir</button><label id="v-bpmbox" class="hide">Velocidade <select id="v-bpm"><option>40</option><option>45</option><option>50</option><option>55</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option><option>120</option></select></label></div>
+</section>
+
+<section class="wrap cifras hide" id="p-cif">
+  <p class="read">Cole aqui as cifras da sua apostila ou do site em que você confia. Na hora de tocar, a cifra anda sozinha na tela.</p>
+  <div class="ctl"><button class="main" id="s-new">Nova cifra</button></div>
+  <p id="s-empty">Nenhuma cifra ainda.</p>
+  <ul class="slist" id="s-list"></ul>
+  <p class="tip">As cifras ficam só neste aparelho e ninguém mais as vê. Para não perdê-las, faça uma cópia em Ajustes.</p>
 </section>
 
 <section class="wrap teo hide" id="teo">
   <select id="teo-sel" aria-label="Capítulo de teoria"></select>
   <p class="read" id="teo-text"></p>
+  <div class="board hide" id="teo-art"></div>
+  <div class="hide" id="teo-parts"><div class="partcard" aria-live="polite"><b id="teo-partname"></b><p id="teo-parttext"></p></div><div class="ctl" id="teo-partbtns"></div></div>
+  <div class="tinst" id="teo-inst"></div>
   <div class="ctl" id="teo-ex"></div>
   <h3 id="teo-kind"></h3>
   <div class="seq" id="teo-seq"></div>
@@ -154,7 +168,7 @@
 <div class="dock"><div class="wrap">
   <div class="side"><button id="rec-new" class="recb"><svg aria-hidden="true"><use href="#i-rec"/></svg><span>Gravar</span></button><button id="lref" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-listen" class="seqb"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="tp-learn" class="seqb"><svg aria-hidden="true"><use href="#i-learn"/></svg><span>Aprender</span></button><button id="v-listen" class="viob"><svg aria-hidden="true"><use href="#i-ear"/></svg><span>Ouvir</span></button><button id="teo-prev" class="teob"><svg aria-hidden="true"><use href="#i-prev"/></svg><span>Anterior</span></button></div>
   <button id="mic" class=""><svg aria-hidden="true"><use href="#i-mic"/></svg><span>Ligar</span></button>
-  <div class="side"><button id="rec-list" class="recb"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Gravações</span></button><button id="tempo" class="seqb"><svg aria-hidden="true"><use href="#i-time"/></svg><span>No tempo</span></button><button id="tp-skip" class="seqb"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="lreset" class="seqb"><svg aria-hidden="true"><use href="#i-again"/></svg><span>Recomeçar</span></button><button id="v-next" class="viob"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="teo-next" class="teob"><svg aria-hidden="true"><use href="#i-next"/></svg><span>Próximo</span></button></div>
+  <div class="side"><button id="rec-list" class="recb"><svg aria-hidden="true"><use href="#i-list"/></svg><span>Gravações</span></button><button id="tempo" class="seqb"><svg aria-hidden="true"><use href="#i-time"/></svg><span>No tempo</span></button><button id="tp-skip" class="seqb"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="lreset" class="seqb"><svg aria-hidden="true"><use href="#i-again"/></svg><span>Recomeçar</span></button><button id="v-tempo" class="viob"><svg aria-hidden="true"><use href="#i-time"/></svg><span>No tempo</span></button><button id="v-next" class="viob"><svg aria-hidden="true"><use href="#i-skip"/></svg><span>Pular</span></button><button id="teo-next" class="teob"><svg aria-hidden="true"><use href="#i-next"/></svg><span>Próximo</span></button></div>
 </div></div>
 
 <dialog id="cfg" aria-labelledby="cfg-t">
@@ -167,6 +181,10 @@
   <p class="tip gonly">O app confere a gravação na aba aberta.</p>
   <button id="lagbtn" class="gonly">Medir atraso do microfone</button>
   <p class="tip gonly" id="lagmsg" aria-live="polite">Deixa o "No tempo" mais justo neste aparelho. Fique em silêncio, sem fone, com o volume alto.</p>
+  <button id="baksave">Salvar cópia do progresso</button>
+  <span class="file"><button tabindex="-1" aria-hidden="true">Abrir uma cópia</button><input id="bakfile" type="file" accept=".txt,.json,text/plain,application/json" aria-label="Abrir uma cópia"></span>
+  <button class="main hide" id="bakok"></button>
+  <p class="tip" id="bakmsg" aria-live="polite">Leva acertos, canções e cifras para outro aparelho. As gravações não vão junto: compartilhe cada uma na lista.</p>
   <button id="updbtn">Procurar atualização</button>
   <p class="tip" id="updmsg" aria-live="polite"></p>
   <button id="install" class="hide">Instalar no celular</button>
@@ -219,12 +237,27 @@
   <div class="gnav on-list"><button type="button" id="rc-close">Fechar</button><button type="button" class="main" id="rc-again">Gravar</button></div>
 </dialog>
 
+<dialog id="sheet" aria-labelledby="s-title">
+  <h2 id="s-title"></h2>
+  <div class="on-edit" id="s-form">
+    <label class="field">Nome<input id="s-name" type="text" maxlength="60" autocomplete="off"></label>
+    <label class="field">Cifra<textarea id="s-text" autocomplete="off" autocapitalize="off" spellcheck="false" wrap="off" placeholder="Cole aqui, com os acordes em cima da letra."></textarea></label>
+    <p class="emsg" id="s-msg" aria-live="polite"></p>
+    <button type="button" id="s-del" class="hide">Apagar cifra</button>
+  </div>
+  <div class="on-read spage" id="s-page" tabindex="0" aria-label="Cifra"></div>
+  <div class="on-read sbar"><button type="button" id="s-small" aria-label="Letra menor">A−</button><button type="button" id="s-big" aria-label="Letra maior">A+</button><button type="button" id="s-slow" aria-label="Mais devagar">−</button><span id="s-speed" aria-live="polite"></span><button type="button" id="s-fast" aria-label="Mais rápido">+</button></div>
+  <div class="gnav on-edit"><button type="button" id="s-cancel">Cancelar</button><button type="button" class="main" id="s-save">Salvar</button></div>
+  <div class="gnav on-read"><button type="button" id="s-close">Fechar</button><button type="button" id="s-edit">Editar</button><button type="button" class="main" id="s-roll"><svg aria-hidden="true"><use href="#i-play"/></svg><span>Rolar</span></button></div>
+</dialog>
+
 <dialog id="home" aria-labelledby="h-title">
   <h2 id="h-title">Estudo Musical</h2>
-  <p>O que vamos tocar?</p>
+  <p>O que vamos estudar?</p>
   <div class="hpick">
     <button data-inst="gaita"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="8" y="34" width="104" height="18" rx="9"/><rect x="8" y="68" width="104" height="18" rx="9"/><rect class="holes" x="14" y="52" width="92" height="16"/><path class="teeth" d="M22 52v16M32 52v16M42 52v16M51 52v16M60 52v16M69 52v16M78 52v16M88 52v16M98 52v16"/></svg><span>Gaita</span></button>
     <button data-inst="violao"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(38 60 60)"><rect x="55" y="0" width="10" height="60" rx="2"/><rect x="51" y="-10" width="18" height="17" rx="4"/><path d="M60 46c14 0 20 7 20 16 0 7-4 9-4 14s9 9 9 20c0 13-11 21-25 21s-25-8-25-21c0-11 9-15 9-20s-4-7-4-14c0-9 6-16 20-16z"/><circle class="mouth" cx="60" cy="73" r="8"/><path class="mouth" d="M50 99h20v5H50z"/></g></svg><span>Violão</span></button>
+    <button data-inst="teoria"><svg viewBox="0 0 120 60" aria-hidden="true"><path class="lines" d="M4 10H116M4 20H116M4 30H116M4 40H116M4 50H116"/><ellipse cx="34" cy="40" rx="8" ry="6"/><rect x="39" y="10" width="3" height="30"/><ellipse cx="62" cy="30" rx="8" ry="6"/><rect x="67" y="0" width="3" height="30"/><ellipse cx="90" cy="20" rx="8" ry="6"/><rect x="83" y="20" width="3" height="32"/></svg><span>Teoria musical</span></button>
   </div>
 </dialog>
 
