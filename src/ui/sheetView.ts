@@ -3,6 +3,7 @@ import { CHORD } from '../guitar/chords';
 import { GUITAR_LESSONS } from '../guitar/lessons';
 import { SIZES, SPEEDS, addSheets, cleanSheet, fitSize, isChordLine, putSheet, readSheets, removeSheet, wrapSheet, type Sheet } from '../guitar/sheets';
 import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
+import { isDone } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
@@ -55,7 +56,7 @@ export function createSheetView(progress: Progress): SheetView {
   /** Lição de acorde concluída: o aluno já sabe montar. O que ele desmarcou à mão não volta. */
   function learn(): void {
     for (const l of GUITAR_LESSONS) {
-      if (l.kind !== 'notes' || !l.chords || (progress.hits[l.id] || 0) < l.times) continue;
+      if (l.kind !== 'notes' || !l.chords || !isDone(progress, l.id, l.times)) continue;
       for (const c of l.chords) if (CHORD[c]) known[readChord(c)?.name ?? c] ??= true;
     }
   }

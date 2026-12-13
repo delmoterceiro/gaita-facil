@@ -466,3 +466,20 @@ div.on-review .field{margin-top:18px}
 @media (min-width:700px){
 #guide{width:min(620px,92vw);height:min(680px,94dvh);border-radius:16px;margin:auto;padding:16px 28px 24px}
 }
+
+/* Onde parou e mão direita */
+.place{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;font-weight:600}
+.place span{flex:1 1 180px}
+.how{margin:4px auto 0;max-width:60ch;font-size:15px}
+.board .mouth{fill:var(--line);fill-opacity:.45;stroke:var(--staff);stroke-width:2}
+.board .side{font:600 12px Inter,sans-serif;fill:var(--mut)}
+.board .hand{fill:var(--draw)}
+.board .pull{fill:none;stroke:var(--draw);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#v-msg{min-height:1.5em}
+#v-text{margin-inline:auto}
+@media (min-width:700px) and (max-height:820px){
+.board svg{max-width:360px}
+.board svg[viewBox^="0 0 220"]{max-width:190px}
+#p-vio .place{margin:4px 0}
+#p-vio .seq{margin:4px 0}
+}

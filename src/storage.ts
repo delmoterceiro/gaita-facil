@@ -18,6 +18,10 @@ export interface Progress {
   /** Música em treino; em `at`, onde parou em cada trilha. */
   song?: string;
   at: Record<string, string>;
+  /** Lições já concluídas; refazer não apaga. */
+  done?: Record<string, boolean>;
+  /** Última lição com acerto, na gaita ("trilha|lição") e no violão. */
+  stop?: Record<string, string>;
   /** Último capítulo de teoria aberto. */
   theory?: string;
   /** Instrumento aberto por último. */

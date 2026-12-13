@@ -51,7 +51,7 @@
     <label id="msongbox" class="hide"><span>Música</span><select id="msong"></select></label>
     <label><span id="lselname">Lição</span><select id="lsel"></select></label>
   </div>
-  <p class="lhits" id="lhits"></p>
+  <div class="place hide" id="lplace"><span></span><button>Voltar para lá</button></div><p class="lhits" id="lhits"></p>
   <p class="read" id="tp-text"></p>
 </section>
 
@@ -76,14 +76,15 @@
 
 <section class="wrap hide" id="p-vio">
   <div class="picks vpick"><label><span>Módulo</span><select id="v-mod"></select></label><label><span>Lição</span><select id="v-sel"></select></label></div>
+  <div class="place hide" id="v-place"><span></span><button>Voltar para lá</button></div>
   <p class="lhits" id="v-hits"></p>
-  <p class="read" id="v-text"></p>
   <div id="v-stage">
-    <div class="board" id="v-board"></div>
-    <div class="say"><div class="instrow"><span class="pulse wait hide" id="v-pulse" aria-hidden="true"></span><div class="inst" id="v-inst" aria-live="polite"></div></div><p class="lstat" id="v-msg" aria-live="polite"></p></div>
-    <div class="ctl lact2 hide" id="v-rate"><button class="main" id="v-yes">Sim, consegui</button><button id="v-no">Ainda não</button></div>
     <div class="seq vseq" id="v-seq"></div>
+    <div class="say"><div class="instrow"><span class="pulse wait hide" id="v-pulse" aria-hidden="true"></span><div class="inst" id="v-inst" aria-live="polite"></div></div><p class="how" id="v-how"></p><p class="lstat" id="v-msg" aria-live="polite"></p></div>
+    <div class="ctl lact2 hide" id="v-rate"><button class="main" id="v-yes">Sim, consegui</button><button id="v-no">Ainda não</button></div>
+    <div class="board" id="v-board"></div>
   </div>
+  <p class="read" id="v-text"></p>
   <div class="ctl vlinks hide" id="v-links"></div>
   <div class="ctl lact2"><button id="v-again" class="hide">Repetir</button><label id="v-bpmbox" class="hide">Velocidade <select id="v-bpm"><option>40</option><option>45</option><option>50</option><option>55</option><option>60</option><option>70</option><option>80</option><option>90</option><option>100</option><option>120</option></select></label></div>
 </section>

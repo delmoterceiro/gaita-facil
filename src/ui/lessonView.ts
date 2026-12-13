@@ -4,6 +4,7 @@ import type { DetectedNote } from '../detection/analyze';
 import { Coach, type HelpLog } from '../lessons/coach';
 import { HITS_TO_PASS, collapseRepeats, type CourseItem, type PracticeStep, type Song, type SongNote } from '../lessons/course';
 import { MODULES } from '../lessons/modules';
+import { isDone, practiced, resumeAt, type Stop } from '../lessons/place';
 import { addRun, advise, type Advice } from '../lessons/advice';
 import type { SkillSession } from '../lessons/skills';
 import { mySongs, putSong, removeSong } from '../lessons/mySongs';
@@ -40,6 +41,9 @@ const INTRO: Record<CourseItem['kind'], string> = {
 const RHYTHM_PASS = 0.8;
 /** Canções do curso que são trecho de uma música do treino. */
 const TRAIN_AS: Record<string, string> = { s3: 'brilha' };
+/** Acertos para concluir: lição pede três; teoria, canção e habilidade, um. */
+const need = (c: CourseItem): number => (c.kind === 'lesson' || c.kind === 'drill' ? HITS_TO_PASS : 1);
+const STOPS: Stop[] = MODULES.flatMap((m) => m.items.map((c) => ({ key: `${m.id}|${c.id}`, id: c.id, need: need(c) })));
 const isModule = (t: string): boolean => MODULES.some((m) => m.id === t);
 /** Opção da lista que abre a janela de escrever. */
 const NEW_SONG = '+';
@@ -91,6 +95,12 @@ export function createLessonView(
   let returnTo: { track: string; id: string } | null = null;
   let idx = 0;
   let item: CourseItem = course[0];
+  /** Refazendo uma lição concluída: acertos só desta vez, sem mexer no que está salvo. */
+  let redo: number | null = null;
+  /** Última lição aberta em cada módulo, enquanto o app está aberto. */
+  const seen: Record<string, string> = {};
+  /** Lição pedida por `jump`. */
+  let wanted: string | null = null;
   let coach = new Coach(item.seq);
   let countdown = 0;
   /** Vai recomeçar: a pauta já voltou ao início e espera a contagem. */
@@ -133,11 +143,47 @@ export function createLessonView(
   const counted = (): boolean => item.kind === 'lesson' || item.kind === 'drill';
 
   function remember(id: string): void {
+    seen[track] = id;
     if (track === 'lic') progress.last = id;
     else progress.at[track] = id;
     if (isModule(track)) progress.module = track;
     else progress.song = track;
     saveProgress(progress);
+  }
+
+  /** Em que lição do curso continuar; null = nada treinado ainda. */
+  function resume(): { track: string; id: string } | null {
+    const i = resumeAt(progress, 'gai', STOPS);
+    if (i === null) return null;
+    const [t, id] = STOPS[i].key.split('|');
+    return { track: t, id };
+  }
+  function moduleResume(t: string): string | undefined {
+    const list = STOPS.filter((s) => s.key.startsWith(t + '|'));
+    const at = resume();
+    const i = at?.track === t ? null : resumeAt({ ...progress, stop: {} }, 'gai', list);
+    return at?.track === t ? at.id : i === null ? undefined : list[i].id;
+  }
+  /** ✓ nas concluídas e a marca de onde parou. */
+  function markLists(): void {
+    const at = resume();
+    for (const o of $<HTMLSelectElement>('lmod').options) {
+      const m = MODULES.find((x) => x.id === o.value)!;
+      o.textContent = (m.items.every((c) => c.kind === 'theory' || isDone(progress, c.id, need(c))) ? '✓ ' : '') + m.title;
+    }
+    if (!isModule(track)) return;
+    for (const o of $<HTMLSelectElement>('lsel').options) {
+      const c = course[Number(o.value)];
+      const name = c.kind === 'lesson' && track === 'lic' ? 'Lição ' + c.label : c.label;
+      o.textContent = (isDone(progress, c.id, need(c)) ? '✓ ' : '') + name + (at?.track === track && at.id === c.id ? ' (parou aqui)' : '');
+    }
+  }
+  function hit(finished: boolean): void {
+    if (redo !== null) redo++;
+    else progress.hits[item.id] = counted() ? hits() + 1 : 1;
+    if (isModule(track)) practiced(progress, 'gai', { key: `${track}|${item.id}`, id: item.id, need: need(item) }, finished || hits() >= need(item));
+    saveProgress(progress);
+    markLists();
   }
 
   function openTrack(t: string): void {
@@ -148,15 +194,15 @@ export function createLessonView(
       .map((c, i) => `<option value="${i}">${escapeHtml(c.kind === 'lesson' && t === 'lic' ? 'Lição ' + c.label : c.label)}</option>`)
       .join('');
     $<HTMLSelectElement>(song ? 'msong' : 'lmod').value = t;
-    const at = t === 'lic' ? progress.last : progress.at[t];
+    const at = wanted ?? seen[t] ?? (song ? progress.at[t] : moduleResume(t));
+    wanted = null;
     open(Math.max(0, course.findIndex((c) => c.id === at)));
   }
 
   /** Abre um item de outra trilha, trocando de aba se preciso. */
   function jump(to: { track: string; id: string }): void {
     player.stop();
-    if (to.track === 'lic') progress.last = to.id;
-    else progress.at[to.track] = to.id;
+    wanted = to.id;
     const mod = isModule(to.track);
     if (mod) progress.module = to.track;
     else progress.song = to.track;
@@ -180,9 +226,11 @@ export function createLessonView(
     stepIdx = 0;
     stepDone = false;
     goCue = false;
-    // lição já concluída: refazer exige novos acertos
-    if (counted() && hits() >= HITS_TO_PASS) progress.hits[item.id] = 0;
+    // lição já concluída: refazer pede novos acertos, mas a conclusão fica
+    redo = counted() && isDone(progress, item.id, need(item)) ? 0 : null;
+    if (redo === 0 && isModule(track)) (progress.done ??= {})[item.id] = true;
     remember(item.id);
+    markLists();
     let help = helpByItem.get(item.id);
     if (!help) helpByItem.set(item.id, (help = new Map()));
     // canção e teoria: só conferem as notas, sem recomeço automático
@@ -205,7 +253,7 @@ export function createLessonView(
     render();
   }
 
-  const hits = (): number => progress.hits[item.id] || 0;
+  const hits = (): number => redo ?? (progress.hits[item.id] || 0);
 
   function stopCountdown(): void {
     clearInterval(countdown);
@@ -251,6 +299,7 @@ export function createLessonView(
 
   function finishItem(text: string, seconds = NEXT_SECONDS): void {
     const n = next();
+    if (item.kind === 'theory') hit(true);
     if (item.kind !== 'theory') $('lrepeat').classList.remove('hide');
     if (!n) {
       const more = MODULES[MODULES.findIndex((m) => m.id === track) + 1];
@@ -265,21 +314,18 @@ export function createLessonView(
   function onDone(seconds: number): void {
     if (item.kind === 'theory') return finishItem('Isso mesmo!', THEORY_SECONDS);
     if (item.kind === 'song') {
-      progress.hits[item.id] = 1; // libera o destaque de "No tempo"
-      saveProgress(progress);
+      hit(true); // libera o destaque de "No tempo"
       render();
       return finishItem('Muito bem! Você tocou a canção inteira.');
     }
     if (item.kind === 'drill') {
-      progress.hits[item.id] = hits() + 1;
-      saveProgress(progress);
+      hit(false);
       render();
       if (hits() >= HITS_TO_PASS) return finishItem('Trecho dominado!');
       return replay(`Boa! Acerto ${hits()} de ${HITS_TO_PASS}.`);
     }
     const old = recordLesson(progress, item.id, seconds);
-    progress.hits[item.id] = hits() + 1;
-    saveProgress(progress);
+    hit(false);
     const record = old && seconds < old ? ' Novo recorde!' : '';
     const result = `${secs(seconds)}.${record}`;
     render();
@@ -332,6 +378,13 @@ export function createLessonView(
     $('lselname').textContent = music ? 'Etapa' : 'Lição';
     $('lreturn').classList.toggle('hide', !returnTo || returnTo.id === item.id);
     $<HTMLSelectElement>('lsel').value = String(idx);
+    const at = music || countdown ? null : resume();
+    const away = !!at && !returnTo && (at.track !== track || at.id !== item.id);
+    $('lplace').classList.toggle('hide', !away);
+    if (away) {
+      const m = MODULES.find((x) => x.id === at!.track)!;
+      $('lplace').querySelector('span')!.textContent = `Você parou em: ${m.title}, ${m.items.find((c) => c.id === at!.id)!.label.replace(' · ', '. ')}`;
+    }
     $('lhits').textContent = counted() ? `Acertos: ${hits()} de ${HITS_TO_PASS}` : '';
     $('ltop').classList.toggle('hide', !active);
     $('lstage').classList.toggle('hide', !active);
@@ -462,7 +515,7 @@ export function createLessonView(
   $('lreset').onclick = restart;
   $('lback').onclick = restart;
   $('lrepeat').onclick = () => {
-    if (counted()) progress.hits[item.id] = 0;
+    if (counted()) redo = 0;
     remember(item.id);
     restart();
   };
@@ -574,8 +627,7 @@ export function createLessonView(
         showReport();
         return `${right} de ${total}. ${all ? '' : 'O mais comum: ' + summarize(j.reasons).split(' · ')[0].split(':')[0] + '. '}Tente de novo.`;
       }
-      progress.hits[item.id] = 1;
-      saveProgress(progress);
+      hit(true);
       finishItem(`Muito bem! ${right} de ${total} no tempo.`);
       return null;
     }
@@ -692,8 +744,7 @@ export function createLessonView(
     const m = session.push({ dt, midi: f ? midi : null, cents, level, dip, tol: getTol(), amp: (h) => amplitudeNear(b, sr, midiToFreq(HOLE_TO_MIDI[h])) });
     if (m) say(m, true);
     if (session.done) {
-      progress.hits[item.id] = 1;
-      saveProgress(progress);
+      hit(true);
       render();
       return finishItem(m ?? 'Muito bem!');
     }
@@ -707,7 +758,14 @@ export function createLessonView(
     }
   }
 
-  openTrack(progress.module && isModule(progress.module) ? progress.module : 'lic');
+  $('lplace').querySelector('button')!.onclick = () => {
+    const to = resume();
+    if (!to) return;
+    wanted = to.id;
+    openTrack(to.track);
+    window.scrollTo(0, 0);
+  };
+  openTrack(resume()?.track ?? 'lic');
 
   return {
     get busy() {

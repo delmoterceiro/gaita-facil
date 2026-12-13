@@ -3,25 +3,35 @@ import { noteName } from '../harmonica/harmonica';
 import { OPEN, STRINGS, posName, type Pos } from '../guitar/guitar';
 import type { ChordShape } from '../guitar/chords';
 
-const FRETS = 5;
+const FRETS = 4;
 
-/** Braço deitado, como numa tablatura: 1ª corda em cima, pestana à esquerda. */
-export function fretboard(p: Pos): string {
-  const x0 = 78;
-  const w = 54;
-  const y = (s: number): number => 22 + (s - 1) * 26;
-  let h = `<svg viewBox="0 0 ${x0 + FRETS * w + 8} 182" role="img" aria-label="${posName(p)}"><rect class="wood" x="${x0}" y="10" width="${FRETS * w}" height="154" rx="3"/>`;
-  for (let f = 0; f <= FRETS; f++) h += `<path class="${f ? 'fret' : 'nut'}" d="M${x0 + f * w} 10V164"/>`;
-  for (let f = 1; f <= FRETS; f++) h += `<text class="fn" x="${x0 + (f - 0.5) * w}" y="179">${f}</text>`;
+/**
+ * Braço deitado como quem toca o vê: 6ª corda em cima, 1ª embaixo, perto do chão, e a boca à direita.
+ * `finger` = dedo da mão direita; o polegar empurra para baixo, os outros puxam para cima.
+ */
+export function fretboard(p: Pos, finger: string): string {
+  const x0 = 70;
+  const w = 46;
+  const end = x0 + FRETS * w;
+  const hole = end + 52;
+  const y = (s: number): number => 40 + (6 - s) * 26;
+  let h = `<svg viewBox="0 0 ${end + 100} 216" role="img" aria-label="${posName(p)}"><text class="side" x="${x0}" y="14">Em cima: seu rosto</text><text class="side" x="${x0}" y="212">Embaixo: o chão</text>`;
+  h += `<rect class="wood" x="${x0}" y="27" width="${FRETS * w}" height="156" rx="3"/><circle class="mouth" cx="${hole}" cy="105" r="44"/>`;
+  for (let f = 0; f <= FRETS; f++) h += `<path class="${f ? 'fret' : 'nut'}" d="M${x0 + f * w} 27V183"/>`;
+  for (let f = 1; f <= FRETS; f++) h += `<text class="fn" x="${x0 + (f - 0.5) * w}" y="197">${f === 1 ? 'casa 1' : f}</text>`;
   for (let s = 1; s <= 6; s++) {
     const on = s === p.s ? ' on' : '';
-    h += `<path class="string${on}" stroke-width="${(1 + s * 0.45).toFixed(2)}" d="M${x0 - 22} ${y(s)}H${x0 + FRETS * w}"/>`;
-    h += `<text class="sn${on}" x="4" y="${y(s) + 5}">${s}ª ${noteName(OPEN[s])}</text>`;
+    h += `<path class="string${on}" stroke-width="${(1 + s * 0.45).toFixed(2)}" d="M${x0 - 20} ${y(s)}H${end + 98}"/>`;
+    h += `<text class="sn${on}" x="0" y="${y(s) + 5}">${s}ª ${noteName(OPEN[s])}</text>`;
   }
   const cx = x0 + (p.f - 0.5) * w;
   h += p.f
-    ? `<circle class="dot" cx="${cx}" cy="${y(p.s)}" r="14"/><text class="dt" x="${cx}" y="${y(p.s) + 6}">${p.f}</text>`
-    : `<circle class="open" cx="${x0 - 13}" cy="${y(p.s)}" r="8"/>`;
+    ? `<circle class="dot" cx="${cx}" cy="${y(p.s)}" r="13"/><text class="dt" x="${cx}" y="${y(p.s) + 6}">${p.f}</text>`
+    : `<circle class="open" cx="${x0 - 11}" cy="${y(p.s)}" r="7"/>`;
+  const dir = finger === 'p' ? 1 : -1;
+  const tip = y(p.s) + dir * 34;
+  h += `<path class="pull" d="M${hole + 26} ${y(p.s)}V${tip}M${hole + 18} ${tip - dir * 8}L${hole + 26} ${tip}L${hole + 34} ${tip - dir * 8}"/>`;
+  h += `<circle class="hand" cx="${hole}" cy="${y(p.s)}" r="13"/><text class="dt" x="${hole}" y="${y(p.s) + 6}">${finger.toUpperCase()}</text>`;
   return h + '</svg>';
 }
 

@@ -40,8 +40,8 @@ export type GuitarLesson = NotesLesson | PlayLesson | ReadLesson;
 
 export interface GuitarModule { id: string; title: string; items: GuitarLesson[] }
 
-const L = (id: string, title: string, text: string, seq: string, times = 3): GuitarLesson =>
-  ({ kind: 'notes', id: 'v:' + id, title, text, seq: seq.split(' ').map(parsePos), times });
+const L = (id: string, title: string, text: string, seq: string, times = 3, fingers?: string): GuitarLesson =>
+  ({ kind: 'notes', id: 'v:' + id, title, text, seq: seq.split(' ').map(parsePos), times, ...(fingers && { fingers: fingers.split(' ') }) });
 
 /** Montar acordes e tocar corda por corda. */
 const mount = (id: string, title: string, text: string, chords: string, times = 3): GuitarLesson => {
@@ -70,9 +70,9 @@ const PIMAMI = 'p i m a m i';
 export const GUITAR_MODULES: GuitarModule[] = [
   { id: 'v1', title: '1 · Conhecer o violão', items: [
     read('t1', 'Teoria · O violão e o som', 'Antes de tocar, veja o nome das partes do violão e o que é um som grave ou agudo. Depois, passe no Afinador: violão desafinado engana o ouvido e o app.', 'V.1 1.1 2.1'),
-    L('1', 'As cordas finas', 'As cordas são contadas de baixo para cima: a 1ª é a mais fina, perto do chão. Soltas, a 1ª é Mi, a 2ª é Si e a 3ª é Sol. Puxe uma de cada vez com o indicador ou o médio, e deixe soar.', '1:0 2:0 3:0 2:0 1:0'),
-    L('2', 'As cordas grossas', 'A 4ª é Ré, a 5ª é Lá e a 6ª, a mais grossa, é Mi. Use o polegar, empurrando a corda para baixo. A 1ª e a 6ª são Mi: o mesmo nome, duas oitavas de distância.', '4:0 5:0 6:0 5:0 4:0'),
-    L('3', 'As seis cordas', 'Da mais grossa à mais fina: Mi, Lá, Ré, Sol, Si, Mi. Vale decorar: todo acorde e toda escala partem daqui.', '6:0 5:0 4:0 3:0 2:0 1:0'),
+    L('1', 'As cordas finas', 'As cordas são contadas de baixo para cima: a 1ª é a mais fina, perto do chão. Soltas, a 1ª é Mi, a 2ª é Si e a 3ª é Sol. Toque uma de cada vez: 1ª, 2ª, 3ª e depois volte. Alterne indicador e médio, como quem anda com dois dedos. Puxe para cima, em direção à palma, e deixe soar.', '1:0 2:0 3:0 2:0 1:0'),
+    L('2', 'As cordas grossas', 'A 4ª é Ré, a 5ª é Lá e a 6ª, a mais grossa, é Mi. Use só o polegar, empurrando a corda para baixo, em direção ao chão. Toque 4ª, 5ª, 6ª e depois volte. Por que o polegar? Ele é o dedo mais forte e já fica do lado das cordas grossas. A 1ª e a 6ª são Mi: o mesmo nome, duas oitavas de distância.', '4:0 5:0 6:0 5:0 4:0'),
+    L('3', 'As seis cordas', 'Da mais grossa à mais fina: Mi, Lá, Ré, Sol, Si, Mi. O polegar desce pelas três grossas; nas três finas, alterne indicador e médio. Vale decorar os nomes: todo acorde e toda escala partem daqui.', '6:0 5:0 4:0 3:0 2:0 1:0'),
   ] },
   { id: 'v2', title: '2 · Notas soltas', items: [
     read('t2', 'Teoria · Casas e semitons', 'Cada casa do braço sobe um semitom. Com isso, e com os sete nomes das notas, você acha qualquer nota do violão.', '2.2 2.3'),
@@ -80,7 +80,7 @@ export const GUITAR_MODULES: GuitarModule[] = [
     L('5', 'Si, Dó e Ré na 2ª corda', 'As mesmas casas da lição anterior, agora na 2ª corda. Deixe os dedos arqueados, para não encostarem na 1ª.', '2:0 2:1 2:3 2:1 2:0'),
     L('6', 'Sol e Lá na 3ª corda', 'Aqui a nota nova está na casa 2, com o dedo 2 (médio).', '3:0 3:2 3:0 3:2'),
     L('7', 'Ode à Alegria (Beethoven)', 'Sua primeira melodia, com notas das cordas 1 e 2. Comece devagar: o app espera você.', '1:0 1:0 1:1 1:3 1:3 1:1 1:0 2:3 2:1 2:1 2:3 1:0 1:0 2:3 2:3', 2),
-    L('8', 'Ré, Mi e Fá na 4ª corda', 'Casas 2 e 3, com os dedos 2 e 3. Puxe com o polegar.', '4:0 4:2 4:3 4:2 4:0'),
+    L('8', 'Ré, Mi e Fá na 4ª corda', 'Casas 2 e 3, com os dedos 2 e 3 da mão esquerda. Na direita, só o polegar, empurrando a corda para baixo.', '4:0 4:2 4:3 4:2 4:0'),
     L('9', 'Lá, Si e Dó na 5ª corda', 'O mesmo desenho da 4ª corda. Este Dó, na casa 3, é o baixo do acorde de Dó maior.', '5:0 5:2 5:3 5:2 5:0'),
     L('10', 'Mi, Fá e Sol na 6ª corda', 'Casas 1 e 3. O Sol da casa 3 é o baixo do acorde de Sol maior. Corda grossa pede um pouco mais de força na ponta do dedo.', '6:0 6:1 6:3 6:1 6:0'),
     L('11', 'A escala de Dó', 'Oito notas, do Dó ao Dó, passando por quatro cordas. Use o dedo do número da casa.', '5:3 4:0 4:2 4:3 3:0 3:2 2:0 2:1'),
@@ -88,7 +88,7 @@ export const GUITAR_MODULES: GuitarModule[] = [
   ] },
   { id: 'v3', title: '3 · Primeiros acordes', items: [
     read('t3', 'Teoria · O que é um acorde', 'Veja o que é um acorde, como ler o desenho dele e por que uns soam mais claros e outros mais tristes.', '4.1 V.2 4.2'),
-    mount('em', 'Montar o Em', 'Dedos 2 e 3 na casa 2. Toque uma corda de cada vez: o app mostra qual falhou. Depois tire a mão toda, monte de novo e repita.', 'Em', 5),
+    mount('em', 'Montar o Em', 'Dedos 2 e 3 na casa 2. Toque uma corda de cada vez, da 6ª à 1ª: polegar nas grossas, indicador, médio e anelar nas finas. O app mostra qual falhou. Depois tire a mão toda, monte de novo e repita.', 'Em', 5),
     mount('e', 'Montar o E', 'É o Em com mais um dedo: o 1, na casa 1 da 3ª corda. Ouça como o som fica mais claro.', 'E', 5),
     mount('eme', 'Em e E, um depois do outro', 'Os dedos 2 e 3 não saem do lugar. Só o dedo 1 entra.', 'Em,E', 2),
     mount('a', 'Montar o A', 'Três dedos na casa 2. A 6ª corda não se toca. O dedo 1 fica na 3ª corda, porque é ele que vai guiar as trocas. Se você já usa 1, 2 e 3 em ordem, tudo bem.', 'A', 5),
@@ -109,15 +109,15 @@ export const GUITAR_MODULES: GuitarModule[] = [
     mount('g', 'Montar o G', 'Dedo 3 na 6ª corda, 2 na 5ª e o mínimo na 1ª. Com esses dedos, a troca para o C fica curta.', 'G', 5),
     mount('c', 'Montar o C', 'Um dedo em cada casa: 1, 2 e 3. Arqueie o dedo 1 para a 1ª corda soar.', 'C', 5),
     mount('am', 'Montar o Am', 'Tem o mesmo desenho do E, uma corda para o lado. Do C para cá, só o dedo 3 muda de lugar.', 'Am', 3),
-    play('b1', 'Batida para baixo', 'Solte o punho e passe por todas as cordas do acorde. O som das quatro batidas deve sair igual.', 'Em Em Em Em', DOWN4, 70),
-    play('b2', 'Para baixo e para cima', 'Conte "1, 2 e, 3, 4 e". Para cima, bastam as três cordas finas. A mão não para, mesmo quando não toca.', 'Em Em Em Em Em Em', DOWN_UP, 60),
+    play('b1', 'Batida para baixo', 'Com o polegar ou a unha do indicador, solte o punho e desça por todas as cordas do acorde, da grossa para a fina. O movimento vem do punho, não do braço. O som das quatro batidas deve sair igual.', 'Em Em Em Em', DOWN4, 70),
+    play('b2', 'Para baixo e para cima', 'Conte "1, 2 e, 3, 4 e". Para cima, volte da corda fina para a grossa; bastam as três finas. A mão não para, mesmo quando não toca.', 'Em Em Em Em Em Em', DOWN_UP, 60),
     play('b3', 'G e C com a batida', 'Os dedos 2 e 3 andam juntos, uma corda para o lado. Leve-os primeiro.', 'G G C C G G C C', DOWN_UP, 50),
     play('b4', 'G, D e C', 'Os três acordes mais comuns do tom de Sol. Se embolar, volte para uma batida por compasso e só depois complete.', 'G D C G G D C G', DOWN4, 60),
     read('m5', 'Meta · Love Me Do ou Tocando em Frente', 'A primeira usa G, C e D. A segunda pede também o Am. Escolha uma só e cole a cifra em Cifras. Grave uma vez no começo e outra depois de uma semana.', '', true),
   ] },
   { id: 'v6', title: '6 · Dedilhado', items: [
     read('t6', 'Teoria · Arpejo e os dedos p, i, m, a', 'Dedilhar é tocar o acorde nota por nota. Cada dedo da mão direita cuida de uma corda, e o polegar faz o baixo.', '4.3 V.3'),
-    L('p1', 'p, i, m, a nas cordas soltas', 'Polegar na 6ª, indicador na 3ª, médio na 2ª e anelar na 1ª. Apoie a mão de leve e mexa só os dedos.', '6:0 3:0 2:0 1:0 2:0 3:0'),
+    L('p1', 'p, i, m, a nas cordas soltas', 'Polegar na 6ª, indicador na 3ª, médio na 2ª e anelar na 1ª. O polegar empurra para baixo; os outros três puxam para cima, em direção à palma. Cada dedo cuida sempre da mesma corda: assim a mão não precisa procurar.', '6:0 3:0 2:0 1:0 2:0 3:0', 3, 'p i m a m i'),
     pick('p2', 'Dedilhar o Em', 'A mão esquerda fica parada no Em. O baixo é a 6ª corda.', [['Em', '6p 3i 2m 1a 2m 3i']]),
     pick('p3', 'Dedilhar o Am', 'O mesmo movimento. Só o baixo muda: agora é a 5ª corda.', [['Am', '5p 3i 2m 1a 2m 3i']]),
     pick('p4', 'Do Em ao Am', 'Cada acorde tem o seu baixo. Olhe para a mão esquerda e deixe a direita no automático.', [['Em', '6p 3i 2m 1a 2m 3i'], ['Am', '5p 3i 2m 1a 2m 3i']], 2),
@@ -148,6 +148,23 @@ export const GUITAR_MODULES: GuitarModule[] = [
 
 /** Todas as lições, em ordem. */
 export const GUITAR_LESSONS: GuitarLesson[] = GUITAR_MODULES.flatMap((m) => m.items);
+
+/** Corda de cada dedo da mão direita no dedilhado. */
+export const FINGER_STRING: Record<string, number> = { i: 3, m: 2, a: 1 };
+
+/**
+ * Dedo da mão direita em cada nota: polegar nas grossas; nas finas, um dedo por corda no acorde
+ * e indicador e médio alternados na melodia.
+ */
+export function rightHand(l: NotesLesson): string[] {
+  if (l.fingers) return l.fingers;
+  let last = 'm';
+  return l.seq.map(({ s }) => {
+    if (s > 3) return 'p';
+    if (l.chords) return Object.keys(FINGER_STRING).find((f) => FINGER_STRING[f] === s)!;
+    return (last = last === 'i' ? 'm' : 'i');
+  });
+}
 
 /** Título com número dentro do módulo; teoria e metas não contam. */
 export function numbered(m: GuitarModule): string[] {

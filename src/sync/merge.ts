@@ -7,7 +7,7 @@ import type { Progress } from '../storage';
 export type Shared = Partial<Progress>;
 type Rec = Record<string, unknown>;
 
-const RECORDS = ['best', 'hits', 'at', 'runs', 'level', 'known'] as const;
+const RECORDS = ['best', 'hits', 'at', 'runs', 'level', 'known', 'done', 'stop'] as const;
 const LISTS = ['songs', 'sheets'] as const;
 const VALUES = ['last', 'song', 'theory', 'inst', 'guide', 'module', 'tol'] as const;
 
@@ -50,6 +50,8 @@ const BOTH: Record<(typeof RECORDS)[number], (a: never, b: never) => unknown> = 
   at: (a: string) => a,
   level: (a: number, b: number) => Math.max(a, b),
   known: (a: boolean, b: boolean) => a || b,
+  done: (a: boolean, b: boolean) => a || b,
+  stop: (a: string) => a,
   runs: (a: unknown[], b: unknown[]) => [...b, ...a.filter((x) => !b.some((y) => same(x, y)))].slice(-MAX_RUNS),
 };
 
