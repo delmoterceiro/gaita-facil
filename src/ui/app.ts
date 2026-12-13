@@ -51,7 +51,7 @@ export function startApp(): void {
   const lesson = createLessonView(progress, () => tol, (t) => (mute = t), (id) => {
     setMode('teo');
     theory.openFrom(id, () => setMode('lic'));
-  }, () => mic.live, (t) => setMode(t));
+  }, () => mic.live, (t) => setMode(t), startMic);
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
 
   // ----- primeiros passos -----
@@ -244,8 +244,9 @@ export function startApp(): void {
 
   $('mic').onclick = () => (mic.live ? stopMic() : void startMic());
 
-  async function startMic(): Promise<void> {
-    if (mic.live) return;
+  /** Devolve o que deu errado; vazio = ligado. */
+  async function startMic(): Promise<string> {
+    if (mic.live) return '';
     try {
       await mic.start();
       last = 0;
@@ -256,10 +257,12 @@ export function startApp(): void {
       msg('');
       raf = requestAnimationFrame(loop);
       guide.mic(true);
+      return '';
     } catch (e) {
       const t = MIC_MESSAGES[((e as { kind?: MicError }).kind) ?? 'other'];
       msg(t, true);
       guide.mic(false, t);
+      return t;
     }
   }
 

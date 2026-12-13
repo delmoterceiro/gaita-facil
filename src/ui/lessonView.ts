@@ -68,7 +68,7 @@ export interface LessonView {
 
 export function createLessonView(
   progress: Progress, getTol: () => number, muteUntil: (t: number) => void, openTheory: (id: string) => void, micLive: () => boolean,
-  goTab: (tab: 'lic' | 'mus') => void,
+  goTab: (tab: 'lic' | 'mus') => void, startMic: () => Promise<string>,
 ): LessonView {
   const hints = new HintFilter();
   const player = new SongPlayer();
@@ -381,6 +381,7 @@ export function createLessonView(
   fillSongs();
   const editor = createSongEditor({
     muteUntil,
+    startMic,
     save(s) {
       const old = JSON.stringify(progress);
       putSong(progress, s);
@@ -689,6 +690,7 @@ export function createLessonView(
     },
     micOff() {
       staff.heard(null, false);
+      editor.micOff();
       if (countdown || player.playing || ear.playing || coach.state.done) return;
       if (coach.state.step || coach.phase !== 'lesson') restart();
     },
@@ -705,7 +707,10 @@ export function createLessonView(
       render();
     },
     tick(b, sr, f, midi, cents, dt, dip, level) {
-      if (editor.isOpen) return staff.heard(null, false);
+      if (editor.isOpen) {
+        editor.hear(f, level);
+        return staff.heard(null, false);
+      }
       if (player.playing) {
         judge?.hear(beatsNow, f ? midi : null, cents, getTol(), dip);
         staff.heard(null, false);

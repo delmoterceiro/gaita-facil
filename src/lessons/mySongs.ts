@@ -1,6 +1,7 @@
 // Canções escritas pelo usuário: ficam só no aparelho. Texto com furos → compassos. Sem DOM.
 import { HOLE_TO_MIDI } from '../harmonica/harmonica';
 import { BEATS_PER_BAR, type Song, type SongNote } from './course';
+import type { HumKey } from '../singing/hum';
 import type { Progress } from '../storage';
 
 export interface MySong {
@@ -10,6 +11,8 @@ export interface MySong {
   meter: number;
   /** Como foi digitada: "4 -4 5:2 p". */
   text: string;
+  /** Tom e andamento de quem cantou, para as próximas frases combinarem. */
+  hum?: HumKey;
 }
 
 export const MAX_NOTES = 400;

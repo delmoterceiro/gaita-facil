@@ -1,9 +1,12 @@
 // Janela para escrever uma canção: texto com os furos e um teclado de gaita.
 import { SongPlayer } from '../audio/songPlayer';
 import { parseSong, type MySong } from '../lessons/mySongs';
+import { humToHoles, type HumFrame, type HumKey } from '../singing/hum';
 import { $ } from './dom';
 
 const LISTEN_BPM = 75;
+const MAX_HUM_MS = 30000;
+const SING = 'Cantar e achar os furos';
 const LENGTHS: [string, string, string][] = [
   ['½', ':0,5', 'meia batida'], ['1', '', 'uma batida'], ['1½', ':1,5', 'uma batida e meia'],
   ['2', ':2', 'duas batidas'], ['3', ':3', 'três batidas'], ['4', ':4', 'quatro batidas'],
@@ -13,6 +16,9 @@ export interface SongEditor {
   readonly isOpen: boolean;
   /** Sem canção: escreve uma nova. */
   open(song?: MySong): void;
+  /** Quadro do microfone: vale só enquanto a pessoa canta. */
+  hear(f: number, level: number): void;
+  micOff(): void;
 }
 
 export function createSongEditor(h: {
@@ -20,6 +26,8 @@ export function createSongEditor(h: {
   save(song: MySong): boolean;
   remove(id: string): void;
   muteUntil(t: number): void;
+  /** Liga o microfone; devolve o que deu errado. */
+  startMic(): Promise<string>;
 }): SongEditor {
   const box = $<HTMLDialogElement>('editor');
   const title = $<HTMLInputElement>('e-name');
@@ -31,6 +39,13 @@ export function createSongEditor(h: {
   let before = '';
   /** Botão que espera um segundo toque para apagar ou descartar. */
   let armed: HTMLElement | null = null;
+  /** O que foi cantado até agora; null = não está ouvindo. */
+  let hum: HumFrame[] | null = null;
+  let starting = false;
+  /** Tom e andamento da primeira frase cantada. */
+  let humKey: HumKey | undefined;
+  /** Como estava antes da última frase cantada, para refazê-la. */
+  let undo: { text: string; at: number; key?: HumKey } | null = null;
 
   const state = (): string => JSON.stringify([title.value, meter.value, text.value]);
   const parsed = () => parseSong(text.value, Number(meter.value));
@@ -54,8 +69,67 @@ export function createSongEditor(h: {
     return false;
   }
 
+  function stopHum(): void {
+    hum = null;
+    $('e-sing').textContent = SING;
+    $('e-sing').setAttribute('aria-pressed', 'false');
+  }
+  function forgetUndo(): void {
+    undo = null;
+    $('e-redo').classList.add('hide');
+  }
+
+  async function startHum(): Promise<void> {
+    if (starting || hum) return;
+    starting = true;
+    player.stop();
+    disarm();
+    const error = await h.startMic();
+    starting = false;
+    if (!box.open) return;
+    if (error) return say(error, true);
+    // o toque no botão não entra como nota
+    h.muteUntil(performance.now() + 250);
+    hum = [];
+    $('e-sing').textContent = 'Pronto, parar';
+    $('e-sing').setAttribute('aria-pressed', 'true');
+    say('Cante uma frase curta com "tu, tu, tu".');
+  }
+
+  function finishHum(): void {
+    const frames = hum ?? [];
+    stopHum();
+    // sem texto, a próxima frase pode começar em outro tom
+    if (!text.value.trim()) humKey = undefined;
+    const r = humToHoles(frames, humKey);
+    if (!r) return say('Não ouvi notas claras. Chegue mais perto do microfone e cante mais devagar.', true);
+    const back = { text: text.value, at: text.selectionStart, key: humKey };
+    insert(r.text);
+    humKey = r.key;
+    undo = back;
+    $('e-redo').classList.remove('hide');
+    const d = r.doubtful;
+    const parts = [`Achei ${r.notes} notas.`];
+    if (d.length > r.notes / 3) parts.push('Muitas ficaram em dúvida: melhor cantar de novo, mais devagar.');
+    else if (d.length) parts.push(`Em dúvida nesta frase: ${d.map((n) => n + 'ª').join(', ')}.`);
+    parts.push('Toque em Ouvir para comparar.');
+    say(parts.join(' '));
+  }
+  $('e-sing').onclick = () => (hum ? finishHum() : void startHum());
+  $('e-redo').onclick = () => {
+    if (!undo) return;
+    const u = undo;
+    text.value = u.text;
+    text.selectionStart = text.selectionEnd = u.at;
+    humKey = u.key;
+    changed();
+    void startHum();
+  };
+
   function changed(): void {
     player.stop();
+    stopHum();
+    forgetUndo();
     disarm();
     const p = parsed();
     if (!text.value.trim()) say('Toque nos furos ou digite. Exemplo: 4 -4 5:2');
@@ -109,6 +183,7 @@ export function createSongEditor(h: {
 
   $('e-listen').onclick = () => {
     if (player.playing) return player.stop();
+    stopHum();
     const p = parsed();
     if (p.error) return say(p.error, true);
     const notes = p.bars.flat();
@@ -124,6 +199,7 @@ export function createSongEditor(h: {
   };
 
   function close(): void {
+    stopHum();
     player.stop();
     box.close();
   }
@@ -136,7 +212,7 @@ export function createSongEditor(h: {
     const p = parsed();
     if (p.error) return say(p.error, true);
     player.stop();
-    const ok = h.save({ id: id || 'u' + Date.now().toString(36), title: name, meter: Number(meter.value), text: text.value.trim() });
+    const ok = h.save({ id: id || 'u' + Date.now().toString(36), title: name, meter: Number(meter.value), text: text.value.trim(), ...(humKey && { hum: humKey }) });
     if (!ok) return say('O aparelho não deixou salvar. Libere espaço, ou copie o texto antes de sair.', true);
     close();
   };
@@ -150,7 +226,10 @@ export function createSongEditor(h: {
     e.preventDefault();
     cancel();
   };
-  box.onclose = () => player.stop();
+  box.onclose = () => {
+    stopHum();
+    player.stop();
+  };
   $('e-del').onclick = () => {
     if (!confirmed($('e-del'), 'Apagar mesmo?')) return say('Toque de novo para apagar. Não dá para desfazer.', true);
     h.remove(id);
@@ -170,10 +249,23 @@ export function createSongEditor(h: {
       $('e-title').textContent = song ? 'Editar canção' : 'Nova canção';
       $('e-del').classList.toggle('hide', !song);
       setLength('');
+      humKey = song?.hum;
       before = state();
       changed();
       box.showModal();
       $('e-scroll').scrollTop = 0;
+    },
+    hear(f, level) {
+      if (!hum) return;
+      const t = performance.now();
+      hum.push({ t, f, level });
+      if (f) say('Ouvindo a sua voz…');
+      if (t - hum[0].t > MAX_HUM_MS) finishHum();
+    },
+    micOff() {
+      if (!hum) return;
+      stopHum();
+      say('O microfone desligou. Toque em "Cantar" para tentar de novo.', true);
     },
   };
 }
