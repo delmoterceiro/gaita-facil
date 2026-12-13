@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCopy, exportProgress, readCopy } from '../src/backup';
+import { applyCopy, exportProgress, fromLink, readCopy, toLink } from '../src/backup';
 import { cleanSheet, fitSize, isChordLine, putSheet, removeSheet } from '../src/guitar/sheets';
 import { loadProgress } from '../src/storage';
 
@@ -50,5 +50,20 @@ describe('Cópia do progresso', () => {
     for (const t of ['', 'oi', '{}', 'null', '{"app":"outro","progress":{}}']) expect(readCopy(t)).toBeNull();
     const c = readCopy('{"app":"estudo-musical","progress":{"hits":[],"best":{"l1":3},"x":1,"songs":[{"id":"\\"><b","title":"t","text":"4"},null]}}')!;
     expect(c.progress).toEqual({ best: { l1: 3 }, songs: [] });
+  });
+
+  it('vai pelo link, com acentos, sem a lista de cifras', async () => {
+    const a = fresh();
+    a.hits['v:1'] = 3;
+    a.songs = [{ id: 'c9', title: 'Canção ♪', text: '4 -4' } as never];
+    a.sheets = [{ id: 'c1', title: 'Minha', text: 'G', speed: 3 }, { id: 'a0123456789', title: 'Da lista', text: 'G', speed: 3 }];
+    const code = await toLink(a, new Date());
+    expect(code).toMatch(/^[\w-]+$/);
+    const c = (await fromLink(code))!;
+    expect(c.progress.hits).toEqual({ 'v:1': 3 });
+    expect(c.progress.songs![0].title).toBe('Canção ♪');
+    expect(c.progress.sheets!.map((x) => x.id)).toEqual(['c1']);
+    expect(await fromLink(code.slice(0, 20))).toBeNull();
+    expect(await fromLink('%%%')).toBeNull();
   });
 });

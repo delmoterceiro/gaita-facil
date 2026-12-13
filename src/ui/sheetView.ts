@@ -4,7 +4,7 @@ import { GUITAR_LESSONS } from '../guitar/lessons';
 import { SIZES, SPEEDS, addSheets, cleanSheet, fitSize, isChordLine, putSheet, readSheets, removeSheet, wrapSheet, type Sheet } from '../guitar/sheets';
 import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
 import { saveProgress, type Progress } from '../storage';
-import { $, escapeHtml, setLabel } from './dom';
+import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
 
 /** Pontos da tela por segundo, por nível de velocidade. */
@@ -102,21 +102,19 @@ export function createSheetView(progress: Progress): SheetView {
     countKnown();
     renderList();
   };
-  $<HTMLInputElement>('s-file').onchange = async (e) => {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
+  $('s-open').onclick = async () => {
+    const file = await pickFile();
     if (!file) return;
     const list = readSheets(await file.text().catch(() => ''));
     const tell = (t: string): void => void ($('s-info').textContent = t);
-    if (!list) return tell('Este arquivo não é uma lista de cifras do Estudo Musical.');
+    if (!list) return tell(`"${file.name}" não é a lista. Procure o arquivo "Estudo Musical - minhas cifras".`);
     const old = progress.sheets?.slice();
     const n = addSheets(progress, list);
     if (!saveProgress(progress)) {
       progress.sheets = old;
       return tell('O aparelho não deixou salvar. Libere espaço e tente de novo.');
     }
-    tell(n ? `${n} cifras novas. Marque os acordes que já sabe para ver o que dá para tocar.` : 'Você já tem todas as cifras desta lista.');
+    tell(n ? `${n} ${n === 1 ? 'cifra nova' : 'cifras novas'}. Marque os acordes que já sabe para ver o que dá para tocar.` : 'Você já tem todas as cifras desta lista.');
     renderKnown();
     renderList();
   };

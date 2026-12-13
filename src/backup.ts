@@ -49,3 +49,28 @@ export function applyCopy(p: Progress, c: Copy): Progress {
     ...(sheets.length && { sheets }),
   };
 }
+
+/** Cifras abertas de uma lista: pesam muito para um link e podem ser abertas de novo. */
+const FROM_LIST = /^a[0-9a-f]{10}$/;
+
+const pipe = (b: Blob, t: CompressionStream | DecompressionStream): Promise<ArrayBuffer> =>
+  new Response(b.stream().pipeThrough(t as unknown as ReadableWritablePair<Uint8Array, Uint8Array<ArrayBuffer>>)).arrayBuffer();
+
+/** A cópia compactada, para ir no próprio link (depois do #, que não é enviado a nenhum servidor). */
+export async function toLink(p: Progress, when: Date): Promise<string> {
+  const light = { ...p, sheets: p.sheets?.filter((s) => !FROM_LIST.test(s.id)) };
+  const bytes = new Uint8Array(await pipe(new Blob([exportProgress(light, when)]), new CompressionStream('deflate-raw')));
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export async function fromLink(code: string): Promise<Copy | null> {
+  try {
+    const raw = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    return readCopy(new TextDecoder().decode(await pipe(new Blob([bytes]), new DecompressionStream('deflate-raw'))));
+  } catch {
+    return null;
+  }
+}

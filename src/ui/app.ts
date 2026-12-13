@@ -162,7 +162,7 @@ export function startApp(): void {
   const cfg = $<HTMLDialogElement>('cfg');
   $('gear').onclick = () => {
     $('updmsg').textContent = versionText() + '.';
-    cfg.showModal();
+    if (!cfg.open) cfg.showModal();
   };
   $('cfgguide').onclick = () => {
     cfg.close();
@@ -175,7 +175,6 @@ export function startApp(): void {
     tol = progress.tol = Number((e.target as HTMLSelectElement).value);
     saveProgress(progress);
   };
-  setupBackup(progress);
 
   // ----- atraso do microfone -----
   let lagMeter: LagMeter | null = null;
@@ -195,7 +194,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const updater = startUpdater(() => mic.live || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen);
+  const updater = startUpdater(() => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
     const r = await updater.check();
@@ -410,14 +409,20 @@ export function startApp(): void {
   };
 
   show(0, 0);
-  const h = location.hash.slice(1) as Mode;
-  const inst = progress.inst;
-  if (inst === 'violao') return setInst(inst, GUITAR_MODES.includes(h) ? h : 'vio');
-  const m = MODES.includes(h) ? h : 'det';
-  if (inst) return setInst(inst, m);
-  // primeira abertura com dois instrumentos: escolhe antes
-  document.body.dataset.inst = 'gaita';
-  theory.setArea('gaita');
-  setMode(m);
-  home.showModal();
+  const arrived = location.hash; // openLast troca o endereço
+  openLast();
+  setupBackup(progress, arrived, () => $('gear').click());
+
+  function openLast(): void {
+    const h = location.hash.slice(1) as Mode;
+    const inst = progress.inst;
+    if (inst === 'violao') return setInst(inst, GUITAR_MODES.includes(h) ? h : 'vio');
+    const m = MODES.includes(h) ? h : 'det';
+    if (inst) return setInst(inst, m);
+    // primeira abertura com dois instrumentos: escolhe antes
+    document.body.dataset.inst = 'gaita';
+    theory.setArea('gaita');
+    setMode(m);
+    home.showModal();
+  }
 }

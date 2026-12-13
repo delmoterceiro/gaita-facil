@@ -12,3 +12,18 @@ export function setLabel(id: string, text: string, icon?: string): void {
   $(id).querySelector('span')!.textContent = text;
   if (icon) $(id).querySelector('use')!.setAttribute('href', '#i-' + icon);
 }
+
+/** Abre a escolha de arquivo; só vale chamar direto num toque. null: a pessoa desistiu. Aceita qualquer tipo, porque o Android às vezes esconde os .txt. */
+export const pickFile = (): Promise<File | null> =>
+  new Promise((done) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.style.display = 'none';
+    document.body.append(input); // fora da página, alguns navegadores descartam a escolha
+    const end = (): void => {
+      done(input.files?.[0] ?? null);
+      input.remove();
+    };
+    input.onchange = input.oncancel = end;
+    input.click();
+  });

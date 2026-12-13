@@ -90,7 +90,7 @@
 
 <section class="wrap cifras hide" id="p-cif">
   <p class="read" id="s-empty">Cole aqui as cifras da sua apostila ou do site em que você confia, ou abra uma lista pronta. Na hora de tocar, a cifra anda sozinha na tela.</p>
-  <div class="ctl"><button class="main" id="s-new">Nova cifra</button><span class="file"><button tabindex="-1" aria-hidden="true">Abrir lista</button><input id="s-file" type="file" accept=".txt,.json,text/plain,application/json" aria-label="Abrir lista de cifras"></span></div>
+  <div class="ctl"><button class="main" id="s-new">Nova cifra</button><button id="s-open">Abrir lista</button></div>
   <p class="smsg" id="s-info" aria-live="polite"></p>
   <div id="s-filter" class="hide">
     <input id="s-find" type="search" placeholder="Música, artista ou acorde" aria-label="Procurar música, artista ou acorde" autocomplete="off">
@@ -186,8 +186,9 @@
   <p class="tip gonly">O app confere a gravação na aba aberta.</p>
   <button id="lagbtn" class="gonly">Medir atraso do microfone</button>
   <p class="tip gonly" id="lagmsg" aria-live="polite">Deixa o "No tempo" mais justo neste aparelho. Fique em silêncio, sem fone, com o volume alto.</p>
+  <button class="main hide" id="bakmove">Levar meu progresso para o endereço novo</button>
   <button id="baksave">Salvar cópia do progresso</button>
-  <span class="file"><button tabindex="-1" aria-hidden="true">Abrir uma cópia</button><input id="bakfile" type="file" accept=".txt,.json,text/plain,application/json" aria-label="Abrir uma cópia"></span>
+  <button id="bakopen">Abrir uma cópia</button>
   <button class="main hide" id="bakok"></button>
   <p class="tip" id="bakmsg" aria-live="polite">Leva acertos, canções e cifras para outro aparelho. As gravações não vão junto: compartilhe cada uma na lista.</p>
   <button id="updbtn">Procurar atualização</button>
