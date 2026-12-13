@@ -84,7 +84,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .pulse[data-beat="1"]{background:var(--ink);color:#fff}
 .pulse.wait{border-color:var(--mut);background:none;color:var(--mut)}
 /* contagem do recomeço: a próxima nota aparece, mas ainda não pede para tocar */
-.waiting #pulse{width:64px;height:64px;font-size:34px;color:var(--ink);border-color:var(--ink)}
+.waiting #pulse,#v-pulse{width:64px;height:64px;font-size:34px;color:var(--ink);border-color:var(--ink)}
 .waiting .harp .num:is(.blow,.draw),.waiting .harp .tgt,.waiting #staff .track{opacity:.45}
 
 /* Detector */
@@ -173,6 +173,59 @@ dialog .tip{margin:6px 0 18px}
 .file button,#cfgclose,#cfgguide,#lagbtn,#updbtn,#install{width:100%}
 #cfgguide,#install{margin-bottom:8px}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+
+/* Instrumentos */
+[data-inst=violao] :is(#t-det,#t-lic,#t-mus,.harp,.legend,#lact,.gonly,#teo-kind,#teo-seq,#teo-go,#teo-msg),[data-inst=gaita] :is(#t-afi,#t-vio),body:not([data-mode=vio]) .viob{display:none!important}
+.brand h1{flex:1}
+#inst-sw{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 8px;font-weight:600}
+#inst-sw svg{width:20px;height:20px}
+.lact2{justify-content:center}
+
+/* Afinador */
+.tuner{text-align:center;padding-top:18px!important}
+.tuner .meter{background:linear-gradient(90deg,var(--card) 0 44%,#b9dfcb 44% 56%,var(--card) 56%)}
+.tuner .tip{text-align:left;max-width:60ch;margin:14px auto}
+.amsg{font:800 22px/1.25 Outfit,sans-serif;min-height:2.5em;margin:4px 0 0}
+.amsg[data-state=ok]{color:var(--ok)}
+.amsg[data-state=far]{color:var(--warn)}
+.astrings{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:520px;margin:18px auto 10px}
+.astrings button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;padding:4px 0;font:800 20px/1.2 Outfit,sans-serif}
+.astrings small{font:600 13px Inter,sans-serif;color:var(--mut)}
+.astrings .cur{box-shadow:0 0 0 3px var(--ink)}
+.astrings .ok{background:var(--ok);color:#fff}
+.astrings .ok small{color:#fff}
+.astrings [aria-pressed=true]{border:2px solid var(--ink)}
+
+/* Lições de violão */
+.vpick{padding-top:10px}
+.board svg{display:block;width:100%;max-width:520px;margin:0 auto}
+.board .wood{fill:#c6d3e0}
+.board .fret{stroke:var(--staff);stroke-width:2}
+.board .nut{stroke:var(--ink);stroke-width:6}
+.board .string{stroke:var(--mut);fill:none}
+.board .string.on{stroke:var(--blow)}
+.board .sn,.board .fn{font:600 14px Inter,sans-serif;fill:var(--mut)}
+.board .sn.on{fill:var(--ink);font-weight:800}
+.board .fn{text-anchor:middle}
+.board .dot{fill:var(--blow)}
+.board .dt{font:800 16px Outfit,sans-serif;fill:#fff;text-anchor:middle}
+.board .open{fill:var(--bg);stroke:var(--blow);stroke-width:4}
+#v-inst{font-size:28px}
+.vwait .board,.vwait .vseq{opacity:.45}
+.vseq{justify-content:center}
+.vseq .chip{display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.vseq small{font:600 12px Inter,sans-serif}
+
+/* Abertura */
+#home{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg);text-align:center}
+#home[open]{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#home h2{font-size:34px;margin:0}
+#home p{font-size:18px;margin:8px 0 24px}
+.hpick{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,520px)}
+.hpick button{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 10px 18px;border-radius:18px;font:800 22px Outfit,sans-serif}
+.hpick svg{width:min(120px,30vw);height:auto;fill:var(--ink);stroke:none;overflow:visible}
+.hpick .holes,.hpick .mouth{fill:var(--card)}
+.hpick .teeth{stroke:var(--ink);stroke-width:4}
 
 /* Tablet e computador */
 @media (min-width:700px){

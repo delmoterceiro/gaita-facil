@@ -9,11 +9,11 @@ const FALLBACK_MAX = 0.3;
  * Estima a frequência fundamental (Hz) do bloco de áudio.
  * Retorna 0 quando há silêncio ou nenhuma altura clara.
  */
-export function yin(b: ArrayLike<number>, sr: number, fmin: number, fmax: number): number {
+export function yin(b: ArrayLike<number>, sr: number, fmin: number, fmax: number, floor = SILENCE_RMS): number {
   const n = b.length;
   let e = 0;
   for (let i = 0; i < n; i++) e += b[i] * b[i];
-  if (Math.sqrt(e / n) < SILENCE_RMS) return 0;
+  if (Math.sqrt(e / n) < floor) return 0;
 
   const tmin = Math.floor(sr / fmax);
   const tmax = Math.min(Math.floor(sr / fmin), n >> 1);

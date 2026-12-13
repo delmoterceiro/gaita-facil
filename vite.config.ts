@@ -14,9 +14,9 @@ export default defineConfig({
       injectRegister: false, // quem registra é src/ui/update.ts
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Gaita Fácil',
-        short_name: 'Gaita Fácil',
-        description: 'Curso de gaita diatônica em Dó para iniciantes, com detecção de nota pelo microfone.',
+        name: 'Estudo Musical',
+        short_name: 'Estudo Musical',
+        description: 'Curso de gaita em Dó e de violão para iniciantes, com detecção de nota pelo microfone.',
         lang: 'pt-BR',
         dir: 'ltr',
         start_url: '.',

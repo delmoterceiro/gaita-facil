@@ -191,6 +191,21 @@ export const GROUPS: { title: string; chapters: Chapter[] }[] = [
   },
 ];
 
+/** No violão, os trechos que falam da gaita são trocados. */
+export const FOR_GUITAR: Record<string, { title?: string; text: string }> = {
+  '1.1': { text: 'Altura é o quanto um som é grave (grosso) ou agudo (fino). No violão, a corda mais grossa é a mais grave, e quanto maior o número da casa, mais agudo o som. Altura não é volume: um som agudo pode ser bem fraquinho.' },
+  '1.2': { text: 'Volume é a força do som: fraco ou forte. A nota continua a mesma, só muda a força com que você puxa a corda. Puxar forte demais faz a corda bater no braço e zumbir.' },
+  '1.3': { text: 'Timbre é a "cor" do som. É ele que deixa você reconhecer a gaita, o violão ou uma voz, mesmo quando fazem a mesma nota. No violão, puxar a corda perto da boca dá um som doce; perto do cavalete, mais metálico.' },
+  '2.1': { text: 'Os nomes são só sete: Dó, Ré, Mi, Fá, Sol, Lá e Si. Depois do Si, eles recomeçam, mais agudos. De um Dó ao próximo há uma oitava. No violão, a 6ª e a 1ª cordas soltas são Mi, com duas oitavas de distância. A mesma nota também aparece em lugares diferentes: o Si da 2ª corda solta é igual ao da 3ª corda, casa 4.' },
+  '2.2': { text: 'Semitom é a menor distância entre duas notas. No violão é fácil de ver: uma casa é um semitom. Entre Mi e Fá, e entre Si e Dó, há só um semitom.' },
+  '2.3': { text: 'Tom é a soma de dois semitons: no violão, duas casas na mesma corda. É a distância de Dó a Ré e de Fá a Sol, por exemplo.' },
+  '2.4': { title: 'O outro "tom"', text: 'A palavra "tom" tem outro sentido: tonalidade, a nota que é a "casa" da música. Uma música em Dó costuma descansar no Dó. Parar em outra nota pode dar a sensação de que falta algo.' },
+  '2.5': { text: 'Escala é uma fila de notas em ordem. A escala maior segue sempre estes passos: tom, tom, semitom, tom, tom, tom, semitom. Ela está na lição 11, da 5ª corda, casa 3, à 2ª corda, casa 1.' },
+  '3.2': { text: 'Compasso é um grupo de batidas. O mais comum tem quatro: 1, 2, 3, 4. A primeira costuma ser um pouco mais forte; no violão, é onde entra o baixo, com o polegar.' },
+  '3.3': { text: 'Colcheia é a nota de meia batida, no compasso mais comum. Cabem duas em cada batida; para contar, diga "1 e 2 e 3 e 4 e". No violão, alterne o indicador e o médio.' },
+  '3.4': { text: 'Pausa é o silêncio que faz parte da música. Ela também tem duração e deve ser contada. No violão, encoste a mão nas cordas para o som parar na hora certa.' },
+};
+
 export const CHAPTERS: Chapter[] = GROUPS.flatMap((g) => g.chapters);
 
 /** Habilidade de cada lição e o capítulo que a explica. */

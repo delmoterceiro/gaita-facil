@@ -1,6 +1,6 @@
 // Aba Teoria: capítulo, exemplos em som e exercício opcional.
 import { HOLE_TO_MIDI } from '../harmonica/harmonica';
-import { CHAPTERS, GROUPS, type Chapter } from '../theory/chapters';
+import { CHAPTERS, FOR_GUITAR, GROUPS, type Chapter } from '../theory/chapters';
 import { NoteMeter, checkDuration, checkVolume, type PlayedNote } from '../theory/measure';
 import { HintFilter, diagnose, hintText } from '../lessons/feedback';
 import { lessonFrame, lessonSilence, lessonTarget, newSequence } from '../lessons/lessons';
@@ -13,6 +13,8 @@ import { highlightHarp } from './harp';
 
 export interface TheoryView {
   show(on: boolean): void;
+  /** No violão, sem os exercícios de gaita. */
+  forGuitar(on: boolean): void;
   /** Abre um capítulo vindo de uma lição; `back` volta para ela. */
   openFrom(id: string, back: () => void): void;
   tick(b: Float32Array, sr: number, f: number, midi: number, cents: number, dt: number, dip: boolean, level: number): void;
@@ -34,6 +36,7 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   let finished = false;
   let playingNote = -1;
   let back: (() => void) | null = null;
+  let guitar = false;
 
   const say = (t: string): void => {
     $('teo-msg').textContent = t;
@@ -75,7 +78,7 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   function render(): void {
     const e = ch.exercise;
     $<HTMLSelectElement>('teo-sel').value = String(i);
-    $('teo-text').textContent = ch.text;
+    $('teo-text').textContent = (guitar && FOR_GUITAR[ch.id]?.text) || ch.text;
     $('teo-ex').innerHTML = ch.examples.map((x, k) => `<button data-ex="${k}">▶ ${escapeHtml(x.label)}</button>`).join('');
     $('teo-kind').textContent =
       'Experimente na gaita (opcional)' + (e.kind === 'ear' ? ': compare de ouvido' : e.kind === 'pulse' ? ': siga o pulso' : '');
@@ -92,13 +95,16 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
     if (active) highlightHarp(null, target());
   }
 
-  let n = 0;
-  $('teo-sel').innerHTML = GROUPS.map(
-    (g) =>
-      `<optgroup label="${escapeHtml(g.title)}">` +
-      g.chapters.map((c) => `<option value="${n++}">${c.id} · ${escapeHtml(c.title)}</option>`).join('') +
-      '</optgroup>',
-  ).join('');
+  function fillList(): void {
+    let n = 0;
+    $('teo-sel').innerHTML = GROUPS.map(
+      (g) =>
+        `<optgroup label="${escapeHtml(g.title)}">` +
+        g.chapters.map((c) => `<option value="${n++}">${c.id} · ${escapeHtml((guitar && FOR_GUITAR[c.id]?.title) || c.title)}</option>`).join('') +
+        '</optgroup>',
+    ).join('');
+  }
+  fillList();
   $('teo-sel').onchange = (e) => open(Number((e.target as HTMLSelectElement).value));
   $('teo-prev').onclick = () => i > 0 && open(i - 1);
   $('teo-next').onclick = () => i < CHAPTERS.length - 1 && open(i + 1);
@@ -156,6 +162,11 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       if (on) return render();
       stopSound();
       back = null;
+    },
+    forGuitar(on) {
+      guitar = on;
+      fillList();
+      render();
     },
     openFrom(id, b) {
       back = b;

@@ -1,4 +1,6 @@
-# Gaita Fácil
+# Estudo Musical
+
+Gaita diatônica em Dó e violão (antes, "Gaita Fácil"; o endereço continua o mesmo).
 
 PWA de estudo de gaita diatônica em Dó e canto, para iniciantes. Uso pessoal, sem login; o progresso fica salvo no aparelho.
 

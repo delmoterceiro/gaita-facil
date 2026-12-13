@@ -19,6 +19,8 @@ export interface Progress {
   /** Último capítulo de teoria aberto. */
   theory?: string;
   at: Record<string, string>;
+  /** Instrumento aberto por último. */
+  inst?: 'gaita' | 'violao';
   /** Já passou pelos primeiros passos. */
   guide?: boolean;
   /** Módulo aberto na aba Lições. */

@@ -18,14 +18,18 @@ import { $, setLabel } from './dom';
 import { createLessonView } from './lessonView';
 import { createTheoryView } from './theoryView';
 import { createGuide } from './guide';
+import { createGuitarView } from './guitarView';
+import { GUITAR_FLOOR } from '../guitar/guitar';
 import { buildHarp, highlightHarp } from './harp';
 import { createStaff } from './staff';
 
-type Mode = 'det' | 'lic' | 'mus' | 'teo' | 'can';
+type Mode = 'det' | 'lic' | 'mus' | 'teo' | 'can' | 'afi' | 'vio';
+type Inst = 'gaita' | 'violao';
 /** A aba Canto está guardada: mude para true para mostrá-la de novo. */
 const SHOW_SINGING = false;
 const MODES: Mode[] = ['det', 'lic', 'mus', 'teo', ...(SHOW_SINGING ? (['can'] as const) : [])];
-const PANEL: Record<Mode, string> = { det: 'p-det', lic: 'p-lic', mus: 'p-lic', teo: 'teo', can: 'p-can' };
+const GUITAR_MODES: Mode[] = ['afi', 'vio', 'teo'];
+const PANEL: Record<Mode, string> = { afi: 'p-afi', vio: 'p-vio', det: 'p-det', lic: 'p-lic', mus: 'p-lic', teo: 'teo', can: 'p-can' };
 const LIVE_FMIN = 70;
 
 export function startApp(): void {
@@ -54,6 +58,8 @@ export function startApp(): void {
     theory.openFrom(id, () => setMode('lic'));
   }, () => mic.live, (t) => setMode(t), startMic);
   const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
+
+  const guitar = createGuitarView(progress, () => tol, (t) => (mute = t), () => mic.live);
 
   // ----- primeiros passos -----
   const guide = createGuide({
@@ -87,10 +93,42 @@ export function startApp(): void {
     }
     document.body.dataset.mode = m;
     theory.show(m === 'teo');
+    guitar.show(m === 'afi' || m === 'vio' ? m : null);
     lesson.show(m === 'lic' || m === 'mus' ? m : null);
     renderSing();
   }
   document.querySelectorAll<HTMLButtonElement>('nav button').forEach((b) => (b.onclick = () => setMode(b.dataset.m as Mode)));
+  // ----- instrumento -----
+  const home = $<HTMLDialogElement>('home');
+  let first = firstUse;
+  function setInst(i: Inst, m: Mode): void {
+    if (progress.inst !== i) {
+      progress.inst = i;
+      saveProgress(progress);
+    }
+    document.body.dataset.inst = i;
+    const name = i === 'gaita' ? 'Gaita' : 'Violão';
+    $('inst-sw').querySelector('span')!.textContent = name;
+    $('inst-sw').setAttribute('aria-label', `${name}. Trocar de instrumento`);
+    theory.forGuitar(i === 'violao');
+    setMode(m);
+  }
+  $('inst-sw').onclick = () => home.showModal();
+  home.oncancel = (e) => {
+    if (!progress.inst) e.preventDefault(); // na primeira vez é preciso escolher
+  };
+  home.querySelectorAll<HTMLElement>('[data-inst]').forEach((b) => {
+    b.onclick = () => {
+      const i = b.dataset.inst as Inst;
+      home.close();
+      if (i !== progress.inst) setInst(i, i === 'violao' ? (progress.at.vio ? 'vio' : 'afi') : first ? 'det' : 'lic');
+      if (i === 'gaita' && first) {
+        first = false;
+        openGuide(true);
+      }
+    };
+  });
+
   const cfg = $<HTMLDialogElement>('cfg');
   $('gear').onclick = () => {
     $('updmsg').textContent = versionText() + '.';
@@ -216,14 +254,18 @@ export function startApp(): void {
     last = ts;
     const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.busy);
     const b = mic.read();
-    const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX));
+    const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX, progress.inst === 'violao' ? GUITAR_FLOOR : undefined));
     if (lagMeter) {
       // medindo o atraso: nada mais escuta os bipes
       if (lagMeter.push(f)) lagMeter = null;
       return;
     }
-    show(f, dt);
     const level = rms(b);
+    if (progress.inst === 'violao') {
+      if (!muted) guitar.tick(f, level, dt);
+      return;
+    }
+    show(f, dt);
     const dip = dips.push(level);
     const n = f ? toNote(f) : { midi: 0, cents: 0 };
     if (guide.isOpen) {
@@ -246,6 +288,7 @@ export function startApp(): void {
     setLabel('mic', 'Ligar');
     show(0, 0);
     guide.mic(false);
+    guitar.mic();
     lesson.micOff();
   }
   mic.onEnded = () => {
@@ -270,6 +313,7 @@ export function startApp(): void {
       msg('');
       raf = requestAnimationFrame(loop);
       guide.mic(true);
+      guitar.mic();
       return '';
     } catch (e) {
       const t = MIC_MESSAGES[((e as { kind?: MicError }).kind) ?? 'other'];
@@ -329,6 +373,12 @@ export function startApp(): void {
 
   show(0, 0);
   const h = location.hash.slice(1) as Mode;
-  setMode(MODES.includes(h) ? h : 'det');
-  if (firstUse) openGuide(true);
+  const inst = progress.inst;
+  if (inst === 'violao') return setInst(inst, GUITAR_MODES.includes(h) ? h : 'vio');
+  const m = MODES.includes(h) ? h : 'det';
+  if (inst) return setInst(inst, m);
+  // primeira abertura com dois instrumentos: escolhe antes
+  document.body.dataset.inst = 'gaita';
+  setMode(m);
+  home.showModal();
 }
