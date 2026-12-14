@@ -41,6 +41,8 @@ const INTRO: Record<CourseItem['kind'], string> = {
 };
 /** Acertos para concluir um exercício de ritmo. */
 const RHYTHM_PASS = 0.8;
+/** Velocidade mínima para a aprovação no tempo. */
+const EXAM_BPM = 60;
 /** Canções do curso que são trecho de uma música do treino. */
 const TRAIN_AS: Record<string, string> = { s3: 'brilha' };
 const STOPS: Stop[] = MODULES.flatMap((m) => m.items.map((c) => ({ key: `${m.id}|${c.id}`, id: c.id, need: need(c), optional: c.kind === 'theory' })));
@@ -192,8 +194,7 @@ export function createLessonView(
     }
     for (const o of $<HTMLSelectElement>('lsel').options) {
       const c = course[Number(o.value)];
-      const name = c.kind === 'lesson' && track === 'lic' ? 'Lição ' + c.label : c.label;
-      o.textContent = (isDone(progress, c.id, need(c)) ? '✓ ' : '') + name + (at?.track === track && at.id === c.id ? ' (parou aqui)' : '');
+      o.textContent = (isDone(progress, c.id, need(c)) ? '✓ ' : '') + c.label + (at?.track === track && at.id === c.id ? ' (parou aqui)' : '');
     }
   }
   function hit(finished: boolean): void {
@@ -209,7 +210,7 @@ export function createLessonView(
     const song = songs.find((s) => s.id === t);
     course = song ? buildTraining(song) : MODULES.find((m) => m.id === t)!.items;
     $('lsel').innerHTML = course
-      .map((c, i) => `<option value="${i}">${escapeHtml(c.kind === 'lesson' && t === 'lic' ? 'Lição ' + c.label : c.label)}</option>`)
+      .map((c, i) => `<option value="${i}">${escapeHtml(c.label)}</option>`)
       .join('');
     $<HTMLSelectElement>(song ? 'msong' : 'lmod').value = t;
     const at = wanted ?? seen[t] ?? (song ? progress.at[t] : moduleResume(t));
@@ -339,10 +340,15 @@ export function createLessonView(
 
   function onDone(seconds: number): void {
     if (item.kind === 'theory') return finishItem('Isso mesmo!', THEORY_SECONDS);
+    if (item.kind === 'song' && item.exam === 'time') {
+      render();
+      $('lrepeat').classList.remove('hide');
+      return say(`Muito bem! Agora toque em "No tempo", a ${EXAM_BPM}, para valer a aprovação.`, true);
+    }
     if (item.kind === 'song') {
       hit(true); // libera o destaque de "No tempo"
       render();
-      return finishItem('Muito bem! Você tocou a canção inteira.');
+      return finishItem(item.exam ? 'Aprovado! Você tocou do começo ao fim.' : 'Muito bem! Você tocou a canção inteira.');
     }
     if (item.kind === 'drill') {
       hit(false);
@@ -730,16 +736,31 @@ export function createLessonView(
     }
     // só uma execução conferida quase inteira entra no histórico
     const judged = total >= item.seq.length * 0.8;
+    const passed = item.exam === 'time' && judged && right / total >= RHYTHM_PASS && j.bpm >= EXAM_BPM;
     if (judged) {
       const misses = j.reasons.flatMap((r, i): [number, Reason][] => (r ? [[i, r]] : []));
       progress.runs[item.song.id] = addRun(progress.runs[item.song.id], { bpm: j.bpm, level: songLevel(), right, total, misses });
       saveProgress(progress);
       const t = trainable(item.song.id);
       const a = advise(t ?? item.song, progress.runs[item.song.id]);
-      if (a && (a.kind !== 'train' || t)) showAdvice(a, t);
+      if (!passed && a && (a.kind !== 'train' || t)) showAdvice(a, t);
+    }
+    if (passed) {
+      hit(true);
+      finishItem(`Aprovado! ${right} de ${total} no tempo.`);
+      return null;
     }
     showReport();
+    if (item.exam === 'time') return `Você acertou ${right} de ${total}. ${examAdvice(judged, right, total)}`;
     return `Você acertou ${right} de ${total}. ${all ? 'Parabéns!' : 'Veja abaixo onde treinar mais.'}`;
+  }
+
+  /** O que faltou para a aprovação. */
+  function examAdvice(judged: boolean, right: number, total: number): string {
+    if (!judged) return 'Para valer a aprovação, o microfone precisa ouvir a música inteira.';
+    const short = Math.ceil(total * RHYTHM_PASS) - right;
+    if (short > 0) return `Para a aprovação, ${short === 1 ? 'faltou 1 nota' : `faltaram ${short} notas`}. Veja abaixo onde treinar mais.`;
+    return `Bom treino! Para valer a aprovação, toque a ${EXAM_BPM} ou mais rápido.`;
   }
 
   /** No celular o resultado fica abaixo da gaita, fora da tela. */
@@ -894,7 +915,7 @@ export function createLessonView(
         ear.stop();
       }
       const song = songs.some((s) => s.id === progress.song) ? progress.song! : TRAINING_SONGS[0].id;
-      const t = tab === 'mus' ? (track && !isModule(track) ? track : song) : isModule(track) ? track : progress.module ?? 'lic';
+      const t = tab === 'mus' ? (track && !isModule(track) ? track : song) : isModule(track) ? track : isModule(progress.module ?? '') ? progress.module! : 'lic';
       if (on && t !== track) openTrack(t);
       render();
     },

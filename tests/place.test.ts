@@ -26,6 +26,10 @@ describe('Onde parou', () => {
     expect(resumeAt(p, 'vio', list)).toBe(2);
     expect(isDone(p, 'a', 3)).toBe(true);
   });
+  it('lição que mudou de módulo continua sendo o lugar', () => {
+    const l: Stop[] = list.map((s) => ({ ...s, key: 'novo|' + s.id }));
+    expect(resumeAt(fresh({ stop: { gai: 'antigo|c' }, hits: { d: 1 } }), 'gai', l)).toBe(2);
+  });
   it('aproveita o progresso antigo, mesmo com acertos zerados', () => {
     expect(resumeAt(fresh({ hits: { a: 3, b: 0 }, best: { b: 12 } }), 'gai', list)).toBe(1);
     expect(resumeAt(fresh({ hits: { a: 3, b: 3 } }), 'vio', list)).toBe(2);

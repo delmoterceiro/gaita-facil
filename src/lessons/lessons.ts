@@ -9,10 +9,10 @@ export interface Lesson {
 }
 
 export const LESSONS: Lesson[] = [
-  { id: 'l1', t: '1 · Primeiro par: 4 e -4', seq: ['4', '-4', '4', '-4'] },
-  { id: 'l2', t: '2 · Subindo: do 4 ao 6', seq: ['4', '-4', '5', '-5', '6'] },
-  { id: 'l3', t: '3 · Sobe e desce', seq: ['4', '-4', '5', '-5', '6', '-5', '5', '-4', '4'] },
-  { id: 'l4', t: '4 · Escala de Dó (4 ao 7)', seq: ['4', '-4', '5', '-5', '6', '-6', '-7', '7'] },
+  { id: 'l1', t: 'Primeiro par: 4 e -4', seq: ['4', '-4', '4', '-4'] },
+  { id: 'l2', t: 'Subindo: do 4 ao 6', seq: ['4', '-4', '5', '-5', '6'] },
+  { id: 'l3', t: 'Sobe e desce', seq: ['4', '-4', '5', '-5', '6', '-5', '5', '-4', '4'] },
+  { id: 'l4', t: 'Escala de Dó (4 ao 7)', seq: ['4', '-4', '5', '-5', '6', '-6', '-7', '7'] },
 ];
 
 /** Tempo (ms) que a nota precisa ficar certa para avançar. */

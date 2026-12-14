@@ -77,6 +77,8 @@ export const bar = (s: string, lyric = ''): SongNote[] => {
 const silentBar: SongNote[] = Array.from({ length: 4 }, () => ({ hole: '', beats: 1 }));
 
 export const THEORY: Theory[] = [
+  { id: 'tg', title: 'Conheça a gaita', seq: ['4', '5', '6'],
+    text: 'São dez furos: os graves ficam à esquerda, e os agudos, à direita. Número sem sinal é para soprar; com o sinal de menos, para aspirar. Aqui você usa o meio da gaita, do 4 ao 7. Sopre o 4, o 5 e o 6.' },
   { id: 't1', title: 'Grave e agudo', seq: ['4', '-4'],
     text: 'Sons podem ser graves (grossos) ou agudos (finos). O -4 (Ré) é um pouco mais agudo que o 4 (Dó). Toque os dois e ouça a diferença.' },
   { id: 'tr', title: 'Como respirar na gaita', seq: ['4', '-4', '4', '-4'],
@@ -126,7 +128,8 @@ export type CourseItem =
   /** Som, expressão, ouvido e criação; `backing`: acordes para tocar por cima. */
   | { kind: 'skill'; id: string; label: string; seq: string[]; text: string; make: () => SkillSession; backing?: number[][] }
   | { kind: 'theory'; id: string; label: string; seq: string[]; theory: Theory }
-  | { kind: 'song'; id: string; label: string; seq: string[]; song: Song }
+  /** `exam`: música de aprovação do módulo; 'free' = do começo ao fim, 'time' = no tempo, com 80% de acerto. */
+  | { kind: 'song'; id: string; label: string; seq: string[]; song: Song; exam?: 'free' | 'time'; text?: string }
   | {
       kind: 'drill'; id: string; label: string; seq: string[]; text?: string;
       /** Etapa do treino da música, 1 a 4. */
@@ -136,22 +139,15 @@ export type CourseItem =
       bars: SongNote[][];
     };
 
-const lesson = (i: number): CourseItem => ({ kind: 'lesson', id: LESSONS[i].id, label: LESSONS[i].t, seq: LESSONS[i].seq, lesson: LESSONS[i] });
-const theory = (id: string): CourseItem => {
+export const lesson = (i: number): CourseItem => ({ kind: 'lesson', id: LESSONS[i].id, label: LESSONS[i].t, seq: LESSONS[i].seq, lesson: LESSONS[i] });
+export const theory = (id: string): CourseItem => {
   const t = THEORY.find((x) => x.id === id)!;
   return { kind: 'theory', id, label: 'Teoria · ' + t.title, seq: t.seq, theory: t };
 };
-const song = (id: string): CourseItem => {
+export const song = (id: string): CourseItem => {
   const s = SONGS.find((x) => x.id === id)!;
   return { kind: 'song', id, label: 'Canção · ' + s.title, seq: songHoles(s), song: s };
 };
-
-export const COURSE: CourseItem[] = [
-  lesson(0), theory('t1'), theory('tr'),
-  lesson(1), theory('t2'),
-  lesson(2), theory('t3'), theory('tm'), song('s1'), song('s2'),
-  lesson(3), theory('t4'), song('s3'), song('s4'),
-];
 
 /** Confere notas repetidas em gravação: a análise junta "5 5" em um 5 só. */
 export function collapseRepeats(seq: string[]): { seq: string[]; index: number[] } {

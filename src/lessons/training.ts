@@ -23,6 +23,9 @@ export const TRAINING_SONGS: Song[] = [
   ...FREE_SONGS,
 ].sort((a, b) => (a.level ?? 1) - (b.level ?? 1));
 
+/** Início do id de uma música de aprovação. */
+export const EXAM = 'ap:';
+
 const BARS_PER_PHRASE = 2;
 /** Música longa: frases maiores, para o treino não ter etapas demais. */
 const LONG_SONG = 12;
@@ -137,6 +140,6 @@ export const hitsToPass = (c: CourseItem): number =>
 
 /** Já tocou a música inteira, no treino ou como canção do curso? */
 export const songDone = (p: Progress, s: Song): boolean =>
-  isDone(p, s.untimed ? buildTraining(s).at(-1)!.id : `m:${s.id}:inteira`, 1) || isDone(p, s.id, 1);
+  isDone(p, s.untimed ? buildTraining(s).at(-1)!.id : `m:${s.id}:inteira`, 1) || isDone(p, s.id, 1) || isDone(p, EXAM + s.id, 1);
 
 export const stageOf = (c: CourseItem): number => (c.kind === 'drill' ? c.stage : 5);

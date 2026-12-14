@@ -16,7 +16,10 @@ export function practiced(p: Progress, course: Course, s: Stop, finished: boolea
 
 /** Índice da lição em que o aluno deve continuar; null = ainda não treinou nada. */
 export function resumeAt(p: Progress, course: Course, list: Stop[]): number | null {
-  let i = list.findIndex((s) => s.key === p.stop?.[course]);
+  const stop = p.stop?.[course];
+  let i = list.findIndex((s) => s.key === stop);
+  // a lição mudou de módulo desde então
+  if (i < 0 && stop) i = list.findIndex((s) => s.id === stop.split('|').at(-1));
   // progresso de antes deste registro: a última em que há algum acerto ou tempo
   if (i < 0) i = list.findLastIndex((s) => p.hits[s.id] > 0 || p.best[s.id] > 0);
   if (i < 0) return null;

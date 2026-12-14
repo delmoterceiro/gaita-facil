@@ -3,7 +3,9 @@ import { DipDetector, rms } from '../src/detection/dip';
 import { analyzeFrames, framesToNotes } from '../src/detection/analyze';
 import { HOLE_TO_MIDI } from '../src/harmonica/harmonica';
 import { Coach, SILENCE_MS, STUCK_MS, TRAINING_MS, describeMove, similarPassage, type CoachEvent, type HelpLog } from '../src/lessons/coach';
-import { COURSE, SONGS, THEORY, collapseRepeats, positionAt, songHoles } from '../src/lessons/course';
+import { MODULES } from '../src/lessons/modules';
+import { EXAM } from '../src/lessons/training';
+import { SONGS, THEORY, collapseRepeats, positionAt, songHoles } from '../src/lessons/course';
 import type { Diagnosis } from '../src/lessons/feedback';
 import { LESSONS, matchLessonRecording } from '../src/lessons/lessons';
 import { HARMONICA, concat, noteTone, silence } from './synth';
@@ -138,13 +140,35 @@ describe('Treino de passagem', () => {
 
 describe('Curso, teoria e canções', () => {
   it('segue a ordem combinada', () => {
-    expect(COURSE.map((c) => c.id).join(' ')).toBe('l1 t1 tr l2 t2 l3 t3 tm s1 s2 l4 t4 s3 s4');
+    const ids = (m: string): string => MODULES.find((x) => x.id === m)!.items.map((c) => c.id).join(' ');
+    expect(ids('lic')).toBe('tg n1 n2 tr l1 t1 l2 l3 e4 s2 ap:rhody ap:lightly');
+    expect(ids('rit')).toBe('t3 tm rt1 r1 r2 r3 rt2 r4 n3 s3 ap:brilha ap:marcha');
+    expect(ids('esc')).toBe('t2 l4 t4 rt5 r5 rt3 r6 s1 r7 rt4 r8 s4');
+  });
+
+  it('nada do curso antigo se perdeu: as lições mudaram de lugar, não de id', () => {
+    const now = new Set(MODULES.flatMap((m) => m.items.map((c) => c.id)));
+    const before = 'l1 t1 tr l2 t2 l3 t3 tm s1 s2 l4 t4 s3 s4 rt1 r1 r2 r3 rt2 r4 r5 rt3 r6 r7 rt4 r8 gt1 g1 g2 g3 g4 parabens g5 g6 gt2 g7 g8 silencio ciranda g9 st1 e1 e2 e3 st2 e4 e5 e6 e7 e8 st3 e9 e10 e11 ot1 o1 o2 o3 o4 ot2 o5 o6 pt1 p1 p2 p3 pt2 p4 pt3 pt4 p5 p6 pt5 p7 p8';
+    for (const id of before.split(' ')) expect(now.has(id), id).toBe(true);
+  });
+
+  it('as aprovações dos dois primeiros módulos só pedem o que já foi ensinado', () => {
+    const items = MODULES.slice(0, 2).flatMap((m) => m.items);
+    items.forEach((c, i) => {
+      if (c.kind !== 'song' || !c.exam) return;
+      expect(c.id.startsWith(EXAM)).toBe(true);
+      const known = new Set(items.slice(0, i).flatMap((x) => (x.kind === 'lesson' ? x.seq : [])));
+      for (const h of c.seq) expect(known.has(h), `${c.label}: ${h}`).toBe(true);
+      // meia batida e nota pontuada só entram no módulo 3
+      for (const n of c.song.bars.flat()) expect(Number.isInteger(n.beats), c.label).toBe(true);
+    });
   });
 
   it('canções só usam furos já vistos nas lições e têm compassos de 4 batidas', () => {
-    COURSE.forEach((c, i) => {
+    const course = MODULES.slice(0, 3).flatMap((m) => m.items);
+    course.forEach((c, i) => {
       if (c.kind !== 'song') return;
-      const known = new Set(COURSE.slice(0, i).flatMap((x) => (x.kind === 'lesson' ? x.seq : [])));
+      const known = new Set(course.slice(0, i).flatMap((x) => (x.kind === 'lesson' ? x.seq : [])));
       c.seq.forEach((h) => expect(known.has(h), `${c.label}: ${h}`).toBe(true));
     });
     for (const s of SONGS) for (const b of s.bars) expect(b.reduce((a, n) => a + n.beats, 0)).toBe(4);

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MODULES } from '../src/lessons/modules';
 import { MODULE_THEORY } from '../src/lessons/moduleTheory';
 
-describe('Teoria do módulo Ritmo', () => {
+describe('Teoria dos módulos', () => {
   it('cada tema vem logo antes do exercício que o usa', () => {
-    const ids = MODULES.find((m) => m.id === 'rit')!.items.map((c) => c.id);
-    for (const [t, r] of [['rt1', 'r1'], ['rt2', 'r4'], ['rt3', 'r6'], ['rt4', 'r8']]) expect(ids[ids.indexOf(t) + 1]).toBe(r);
+    const ids = MODULES.flatMap((m) => m.items.map((c) => c.id));
+    for (const [t, r] of [['rt1', 'r1'], ['rt2', 'r4'], ['rt5', 'r5'], ['rt3', 'r6'], ['rt4', 'r8']]) expect(ids[ids.indexOf(t) + 1]).toBe(r);
   });
   it('compassos fechados; a entrada antes do 1 completa o último', () => {
     for (const t of MODULE_THEORY)
