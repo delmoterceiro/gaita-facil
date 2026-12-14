@@ -5,7 +5,7 @@ import { BEATS, strokes } from '../src/guitar/beats';
 import { CHORD, chordPositions } from '../src/guitar/chords';
 import { COURSE_SONGS, chordAt, melody } from '../src/guitar/courseSongs';
 import { midiOf } from '../src/guitar/guitar';
-import { addSeconds, dayKey, lastDays, plan, spell, streak, totals, type Days } from '../src/practice';
+import { addSeconds, dayKey, spell, studySummary, totals, type Days } from '../src/practice';
 import { applyCopy, exportProgress, readCopy } from '../src/backup';
 import { merge } from '../src/sync/merge';
 import { CHAPTERS } from '../src/theory/chapters';
@@ -48,32 +48,18 @@ describe('Metrônomo', () => {
   });
 });
 
-describe('Hoje', () => {
-  const days = (o: Record<string, number>): Days => Object.fromEntries(Object.entries(o).map(([k, m]) => [k + '|a', m * 60]));
-  it('usa o dia do aparelho e soma os aparelhos', () => {
-    const d: Days = {};
-    addSeconds(d, new Date(2026, 11, 14, 23, 59), 'a', 60);
+describe('Resumo de estudo', () => {
+  it('separa prática e teoria, soma os aparelhos e sabe desde quando', () => {
+    const d: Days = { '2026-12-14|x': 60 }; // tempo guardado antes do resumo: prática
     addSeconds(d, new Date(2026, 11, 15, 0, 1), 'a', 30);
-    addSeconds(d, new Date(2026, 11, 15, 0, 2), 'b', 30);
-    expect([...totals(d)]).toEqual([['2026-12-14', 60], ['2026-12-15', 60]]);
+    addSeconds(d, new Date(2026, 11, 15, 0, 2), 'b', 30, 'theory');
+    addSeconds(d, new Date(2026, 11, 16, 0, 2), 'b', 5, 'theory');
+    expect(totals(d)).toEqual({ since: '2026-12-14', practice: 90, theory: 35 });
     expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
-  it('dias seguidos: virada do mês e do ano, e hoje sem estudo não quebra', () => {
-    const d = days({ '2026-12-30': 6, '2026-12-31': 20, '2027-01-01': 5 });
-    expect(streak(d, at('2027-01-01'))).toBe(3);
-    expect(streak(d, at('2027-01-02'))).toBe(3);
-    expect(streak(d, at('2027-01-03'))).toBe(0);
-    expect(streak(days({ '2026-12-13': 4, '2026-12-14': 8 }), at('2026-12-14'))).toBe(1);
-    expect(streak(undefined, at('2026-12-14'))).toBe(0);
-  });
-  it('semana, plano e texto do tempo', () => {
-    const w = lastDays(days({ '2026-12-14': 3, '2026-12-08': 9, '2026-12-07': 50 }), at('2026-12-14'), 7);
-    expect(w.map((x) => x.seconds / 60)).toEqual([9, 0, 0, 0, 0, 0, 3]);
-    for (const g of [5, 10, 15, 20, 30, 45, 60]) {
-      const p = plan(g);
-      expect(p.reduce((a, b) => a + b)).toBe(g);
-      expect(Math.min(...p)).toBeGreaterThan(0);
-    }
+  it('diz só o que foi feito', () => {
+    expect(studySummary(undefined)).toEqual(['Ainda não há um minuto registrado.']);
+    expect(studySummary({ '2026-12-14|a': 5460, '2026-12-20|a|t': 600 })).toEqual(['Desde 14/12/2026:', '1 h 31 min de prática', '10 min de teoria']);
     expect([spell(59), spell(3600), spell(5460)]).toEqual(['0 min', '1 h', '1 h 31 min']);
   });
   it('juntar aparelhos soma uma vez só, mesmo repetindo', () => {
@@ -81,12 +67,12 @@ describe('Hoje', () => {
     const tab = { days: { '2026-12-14|b': 300 } };
     const one = merge({}, cell, tab);
     const two = merge({}, { days: { '2026-12-14|a': 660 } }, one); // a conta já tem os dois, o aparelho ainda não sabe
-    expect([...totals(one.days)]).toEqual([['2026-12-14', 900]]);
-    expect([...totals(two.days)]).toEqual([['2026-12-14', 960]]);
+    expect(totals(one.days).practice).toBe(900);
+    expect(totals(two.days).practice).toBe(960);
     expect(merge({}, two, two)).toEqual(two);
   });
   it('vai na cópia de segurança', () => {
-    const p = { best: {}, hits: {}, at: {}, runs: {}, level: {}, goal: 20, days: { '2026-12-14|a': 5 }, checks: { G1: { ok: true, at: 1 } } } as Progress;
+    const p = { best: {}, hits: {}, at: {}, runs: {}, level: {}, days: { '2026-12-14|a': 5 }, checks: { G1: { ok: true, at: 1 } } } as Progress;
     expect(readCopy(exportProgress(p, new Date()))!.progress).toEqual(p);
   });
 });

@@ -8,7 +8,7 @@ PWA de estudo para iniciantes: gaita diatônica em Dó, violão e teoria musical
 - **Violão:** afinador, módulos (notas, acordes, trocas, batidas, dedilhado, uma música inteira e pestana), músicas de domínio público com letra e acorde andando no tempo, e cifras coladas por você ou abertas de uma lista, agrupadas por módulo, com acordes, grau e rolagem.
 - **Teoria musical:** capítulos comuns aos dois instrumentos e os que são só de um.
 - **Músicas de gaita** de um arquivo do próprio usuário: ficam só no aparelho.
-- **Hoje:** meta diária, dias seguidos e última semana. **Metrônomo** avulso. **Testes do app**, em Ajustes.
+- **Hoje:** continuar de onde parou, sem meta nem cobrança. **Resumo de estudo** (prática e teoria), em Ajustes. **Metrônomo** avulso. **Testes do app**, em Ajustes.
 - **Gravador** e **cópia do progresso** em arquivo.
 
 ## Estrutura

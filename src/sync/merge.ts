@@ -10,7 +10,7 @@ type Rec = Record<string, unknown>;
 
 const RECORDS = ['best', 'hits', 'at', 'runs', 'level', 'known', 'done', 'stop', 'days', 'checks'] as const;
 const LISTS = ['songs', 'sheets'] as const;
-const VALUES = ['last', 'song', 'theory', 'inst', 'guide', 'module', 'tol', 'goal'] as const;
+const VALUES = ['last', 'song', 'theory', 'inst', 'guide', 'module', 'tol'] as const;
 
 /** Texto igual para conteúdo igual, sem depender da ordem dos campos. */
 export const stable = (v: unknown): string =>

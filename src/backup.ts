@@ -7,7 +7,7 @@ const SHAPE: Record<keyof Progress, 'object' | 'array' | 'string' | 'number' | '
   best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object', known: 'object', done: 'object', stop: 'object', days: 'object', checks: 'object',
   songs: 'array', sheets: 'array', tabs: 'array',
   last: 'string', song: 'string', theory: 'string', inst: 'string', module: 'string',
-  sessions: 'number', goal: 'number', tol: 'number', lag: 'number', guide: 'boolean',
+  sessions: 'number', tol: 'number', lag: 'number', guide: 'boolean',
 };
 
 export const exportProgress = (p: Progress, when: Date): string => JSON.stringify({ app: MARK, date: when.toISOString(), progress: p });

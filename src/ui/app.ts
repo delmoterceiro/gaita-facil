@@ -26,7 +26,9 @@ import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
 import { createMetronomeView } from './metronomeView';
 import { createTestsView } from './testsView';
+import { setupStudyTime } from './studyTime';
 import { setupToday } from './todayView';
+import { READING_MS } from '../practice';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
 import { setupAwake } from './awake';
@@ -108,7 +110,16 @@ export function startApp(): void {
   const awake = setupAwake(sounding);
 
   // ----- tempo de estudo, metrônomo e testes -----
-  const today = setupToday(progress, () => sounding() || (mic.live && performance.now() - heardAt < REST_MS), () => {
+  let touchedAt = 0;
+  for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => (touchedAt = performance.now()), { capture: true, passive: true });
+  const studyTime = setupStudyTime(progress, () => {
+    const now = performance.now();
+    if (metro.playing) return 'practice';
+    const reading = mode === 'teo' || lesson.reading || guitar.reading;
+    if (sounding() || (mic.live && now - heardAt < REST_MS)) return mode === 'teo' ? 'theory' : 'practice';
+    return reading && now - touchedAt < READING_MS && !document.querySelector('dialog[open]') ? 'theory' : null;
+  });
+  const today = setupToday(() => !!progress.inst, () => {
     home.close();
     const i = progress.inst ?? 'gaita';
     setInst(i, i === 'violao' ? 'vio' : 'lic');
@@ -177,10 +188,7 @@ export function startApp(): void {
     theory.setArea(i === 'teoria' ? 'comum' : i);
     setMode(m);
   }
-  $('inst-sw').onclick = () => {
-    $('h-today').textContent = today.summary;
-    home.showModal();
-  };
+  $('inst-sw').onclick = () => home.showModal();
   home.oncancel = (e) => {
     if (!place) e.preventDefault(); // na primeira vez é preciso escolher
   };
@@ -198,6 +206,7 @@ export function startApp(): void {
 
   const cfg = $<HTMLDialogElement>('cfg');
   $('gear').onclick = () => {
+    studyTime.hide();
     $('updmsg').textContent = versionText() + '.';
     if (!cfg.open) cfg.showModal();
   };
@@ -472,7 +481,6 @@ export function startApp(): void {
     document.body.dataset.inst = 'gaita';
     theory.setArea('gaita');
     setMode(m);
-    $('h-today').textContent = today.summary;
     home.showModal();
   }
 }

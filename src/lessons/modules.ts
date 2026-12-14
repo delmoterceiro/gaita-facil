@@ -180,7 +180,7 @@ const READING: CourseItem[] = [
   skill('p6', 'Bem acima da pauta', 'Do 7 ao 9. Com tantas linhas curtas, conte de duas em duas.', () => readNotes(bar('7 -8 8 -9 9 -9 8 -8 7'))),
   about('pt5'),
   skill('p7', 'Que música é esta?', 'Leia do começo ao fim, sem os números. Você já conhece a melodia: veja se descobre qual é.', () => readNotes([...bar('5 5 -5 6'), ...bar('6 -5 5 -4'), ...bar('4 4 -4 5'), ...bar('5:1.5 -4:0.5 -4:2')], 'Era a Ode à Alegria, de Beethoven. Você leu uma música inteira!')),
-  skill('p8', 'Treino rápido', 'Oito notas sorteadas, do 4 ao 7, diferentes a cada vez. Cinco minutos por dia valem mais que uma hora no domingo.', () => readRandom(['4', '-4', '5', '-5', '6', '-6', '-7', '7'], 8)),
+  skill('p8', 'Treino rápido', 'Oito notas sorteadas, do 4 ao 7, diferentes a cada vez.', () => readRandom(['4', '-4', '5', '-5', '6', '-6', '-7', '7'], 8)),
 ];
 
 /** Numera as lições na ordem do módulo; teoria e música não têm número. */

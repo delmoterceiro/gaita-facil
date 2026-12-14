@@ -53,8 +53,8 @@ export const TEST_GROUPS: { title: string; tests: AppTest[] }[] = [
   { title: 'Novidades', tests: [
     T('A23', 'Metrônomo: mude a velocidade e o compasso com ele tocando.', 'O som é regular, muda na hora e o número 1 é mais agudo.'),
     T('A24', 'Metrônomo: "Marcar com o dedo", tocando no ritmo de uma música.', 'A velocidade fica perto da música.'),
-    T('A25', 'Estude alguns minutos e abra a tela Hoje.', 'O tempo conta só enquanto você toca, ouve ou acompanha.'),
-    T('A26', 'Com a conta ligada, estude no celular e no tablet no mesmo dia.', 'A tela Hoje soma os dois.'),
+    T('A25', 'Toque um pouco, leia uma teoria e gere o resumo de estudo em Ajustes.', 'O tempo de prática e o de teoria fazem sentido.'),
+    T('A26', 'Com a conta ligada, estude no celular e no tablet no mesmo dia.', 'O resumo de estudo soma os dois.'),
     T('A27', 'Responda alguns testes aqui e toque em "Enviar".', 'O texto sai com os códigos certos.'),
     T('G41', 'Músicas, "Buscar música": procure "brasileira" e depois marque "Só com furos que já sei".', 'A lista faz sentido para o que você já estudou.'),
     T('G42', 'Compare três músicas de dificuldade 1, 3 e 5.', 'A ordem bate com o que você sente ao tocar.'),

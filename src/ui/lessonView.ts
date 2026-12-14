@@ -75,6 +75,8 @@ export interface LessonView {
   checkRecording(notes: DetectedNote[]): void;
   /** Canção ou exemplo em andamento. */
   readonly busy: boolean;
+  /** Teoria na tela, para o resumo de estudo. */
+  readonly reading: boolean;
   /** A melodia está saindo pelo alto-falante. */
   readonly hearing: boolean;
 }
@@ -985,6 +987,10 @@ export function createLessonView(
   return {
     get busy() {
       return player.playing || ear.playing;
+    },
+    /** Lição de teoria na tela. */
+    get reading() {
+      return active && item.kind === 'theory';
     },
     get hearing() {
       return (player.playing && melodyOn) || ear.playing;

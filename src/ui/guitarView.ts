@@ -48,6 +48,8 @@ export interface GuitarView {
   refresh(): void;
   /** Exercício no tempo ou exemplo tocando. */
   readonly busy: boolean;
+  /** Teoria na tela, para o resumo de estudo. */
+  readonly reading: boolean;
 }
 interface Deps {
   getTol: () => number;
@@ -401,6 +403,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   return {
     get busy() {
       return !!pos;
+    },
+    /** Lição só de ler na tela. */
+    get reading() {
+      return tab === 'vio' && lesson().kind === 'read';
     },
     refresh() {
       if (tab === 'vio') render();

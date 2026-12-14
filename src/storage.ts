@@ -50,8 +50,6 @@ export interface Progress {
   tol?: number;
   /** Segundos de estudo por dia e aparelho. */
   days?: Days;
-  /** Meta diária, em minutos. */
-  goal?: number;
   /** Respostas da tela "Testes do app". */
   checks?: Record<string, Check>;
 }
