@@ -1,5 +1,7 @@
 // Gera o treino de uma música: notas, passagens, frases, emendas e música inteira.
-import { BEATS_PER_BAR, SONGS, songHoles, type CourseItem, type Song, type SongNote, bar } from './course';
+import type { Progress } from '../storage';
+import { isDone } from './place';
+import { BEATS_PER_BAR, HITS_TO_PASS, SONGS, songHoles, type CourseItem, type Song, type SongNote, bar } from './course';
 import { FREE_SONGS } from './songs';
 
 /** Músicas da aba "Músicas". */
@@ -128,5 +130,13 @@ export function buildTraining(song: Song): CourseItem[] {
   out.push({ kind: 'song', id: `m:${song.id}:inteira`, label: '5 e 6 · Música inteira e no tempo', seq, song });
   return out;
 }
+
+/** Acertos para concluir: lições, frases e emendas pedem três; o resto, um. */
+export const hitsToPass = (c: CourseItem): number =>
+  c.kind === 'lesson' || (c.kind === 'drill' && (c.stage === 3 || c.stage === 4)) ? HITS_TO_PASS : 1;
+
+/** Já tocou a música inteira, no treino ou como canção do curso? */
+export const songDone = (p: Progress, s: Song): boolean =>
+  isDone(p, s.untimed ? buildTraining(s).at(-1)!.id : `m:${s.id}:inteira`, 1) || isDone(p, s.id, 1);
 
 export const stageOf = (c: CourseItem): number => (c.kind === 'drill' ? c.stage : 5);

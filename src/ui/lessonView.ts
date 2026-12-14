@@ -2,14 +2,14 @@
 import { HOLE_TO_MIDI, holeOf } from '../harmonica/harmonica';
 import type { DetectedNote } from '../detection/analyze';
 import { Coach, type HelpLog } from '../lessons/coach';
-import { HITS_TO_PASS, collapseRepeats, type CourseItem, type PracticeStep, type Song, type SongNote } from '../lessons/course';
+import { collapseRepeats, type CourseItem, type PracticeStep, type Song, type SongNote } from '../lessons/course';
 import { MODULES } from '../lessons/modules';
-import { isDone, practiced, resumeAt, type Stop } from '../lessons/place';
+import { isDone, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
 import { addRun, advise, type Advice } from '../lessons/advice';
 import type { SkillSession } from '../lessons/skills';
 import { mySongs, putSong, removeSong } from '../lessons/mySongs';
 import { addTabs, readTabs, tabSongs } from '../lessons/tabs';
-import { TRAINING_SONGS, buildTraining, stageOf } from '../lessons/training';
+import { TRAINING_SONGS, buildTraining, hitsToPass as need, songDone, stageOf } from '../lessons/training';
 import { diagnose, hintText, HintFilter } from '../lessons/feedback';
 import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/lessons';
 import { recordLesson, saveProgress, type Progress } from '../storage';
@@ -25,6 +25,7 @@ import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { highlightHarp, type Target } from './harp';
 import { createStaff, holeLabel } from './staff';
 import { createSongEditor } from './songEditor';
+import { createBehind } from './behind';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
@@ -42,9 +43,7 @@ const INTRO: Record<CourseItem['kind'], string> = {
 const RHYTHM_PASS = 0.8;
 /** Canções do curso que são trecho de uma música do treino. */
 const TRAIN_AS: Record<string, string> = { s3: 'brilha' };
-/** Acertos para concluir: lição pede três; teoria, canção e habilidade, um. */
-const need = (c: CourseItem): number => (c.kind === 'lesson' || c.kind === 'drill' ? HITS_TO_PASS : 1);
-const STOPS: Stop[] = MODULES.flatMap((m) => m.items.map((c) => ({ key: `${m.id}|${c.id}`, id: c.id, need: need(c) })));
+const STOPS: Stop[] = MODULES.flatMap((m) => m.items.map((c) => ({ key: `${m.id}|${c.id}`, id: c.id, need: need(c), optional: c.kind === 'theory' })));
 const isModule = (t: string): boolean => MODULES.some((m) => m.id === t);
 /** Opção da lista que abre a janela de escrever. */
 const NEW_SONG = '+';
@@ -165,6 +164,17 @@ export function createLessonView(
     const i = at?.track === t ? null : resumeAt({ ...progress, stop: {} }, 'gai', list);
     return at?.track === t ? at.id : i === null ? undefined : list[i].id;
   }
+  /** Lição do curso, pelo lugar na ordem geral. */
+  const stopItem = (i: number): { track: string; item: CourseItem } => {
+    const [t, id] = STOPS[i].key.split('|');
+    return { track: t, item: MODULES.find((m) => m.id === t)!.items.find((c) => c.id === id)! };
+  };
+  const behind = createBehind('gai', $('lbehind'), STOPS, (i) => {
+    wanted = STOPS[i].id;
+    openTrack(stopItem(i).track);
+    window.scrollTo(0, 0);
+  });
+  const songName = (s: Song): string => (songDone(progress, s) ? '✓ ' : '') + s.title;
   /** ✓ nas concluídas e a marca de onde parou. */
   function markLists(): void {
     const at = resume();
@@ -172,7 +182,11 @@ export function createLessonView(
       const m = MODULES.find((x) => x.id === o.value)!;
       o.textContent = (m.items.every((c) => c.kind === 'theory' || isDone(progress, c.id, need(c))) ? '✓ ' : '') + m.title;
     }
-    if (!isModule(track)) return;
+    if (!isModule(track)) {
+      const s = songs.find((x) => x.id === track);
+      const o = $<HTMLSelectElement>('msong').selectedOptions[0];
+      if (s && o?.value === track) o.textContent = songName(s);
+    }
     for (const o of $<HTMLSelectElement>('lsel').options) {
       const c = course[Number(o.value)];
       const name = c.kind === 'lesson' && track === 'lic' ? 'Lição ' + c.label : c.label;
@@ -322,16 +336,16 @@ export function createLessonView(
     if (item.kind === 'drill') {
       hit(false);
       render();
-      if (hits() >= HITS_TO_PASS) return finishItem('Trecho dominado!');
-      return replay(`Boa! Acerto ${hits()} de ${HITS_TO_PASS}.`);
+      if (hits() >= need(item)) return finishItem(item.stage === 5 ? 'Muito bem! Você tocou a música inteira.' : 'Trecho dominado!');
+      return replay(`Boa! Acerto ${hits()} de ${need(item)}.`);
     }
     const old = recordLesson(progress, item.id, seconds);
     hit(false);
     const record = old && seconds < old ? ' Novo recorde!' : '';
     const result = `${secs(seconds)}.${record}`;
     render();
-    if (hits() >= HITS_TO_PASS) return finishItem(`Lição concluída! ${result}`);
-    replay(`Pronto! ${result} Acerto ${hits()} de ${HITS_TO_PASS}.`);
+    if (hits() >= need(item)) return finishItem(`Lição concluída! ${result}`);
+    replay(`Pronto! ${result} Acerto ${hits()} de ${need(item)}.`);
   }
 
   // ----- tela -----
@@ -386,11 +400,14 @@ export function createLessonView(
       const m = MODULES.find((x) => x.id === at!.track)!;
       $('lplace').querySelector('span')!.textContent = `Você parou em: ${m.title}, ${m.items.find((c) => c.id === at!.id)!.label.replace(' · ', '. ')}`;
     }
-    $('lhits').textContent = counted() ? `Acertos: ${hits()} de ${HITS_TO_PASS}` : '';
+    behind.show(music || countdown || returnTo ? [] : skippedAt(progress, 'gai', STOPS), STOPS.findIndex((x) => x.key === `${track}|${item.id}`), (i) => stopItem(i).item.label);
+    $('lhits').textContent = counted() ? `Acertos: ${hits()} de ${need(item)}` : '';
     $('ltop').classList.toggle('hide', !active);
     $('lstage').classList.toggle('hide', !active);
     $('songctl').classList.toggle('hide', !timed);
     $('mysongs').classList.toggle('hide', !music);
+    // sem nenhuma apostila aberta, o botão fica logo abaixo da lista de músicas
+    $('tabtop').classList.toggle('hide', !music || !!progress.tabs?.length);
     $('m-edit').classList.toggle('hide', !isMine(track));
     $('levelbox').classList.toggle('hide', !isSong);
     if (isSong) $<HTMLSelectElement>('level').value = String(songLevel());
@@ -453,7 +470,7 @@ export function createLessonView(
     const tabs = tabSongs(progress);
     songs = [...TRAINING_SONGS, ...mine, ...tabs];
     const group = (name: string, list: Song[], extra = ''): string =>
-      `<optgroup label="${name}">${list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('')}${extra}</optgroup>`;
+      `<optgroup label="${name}">${list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(songName(s))}</option>`).join('')}${extra}</optgroup>`;
     $('msong').innerHTML =
       group('Minhas canções', mine, `<option value="${NEW_SONG}">+ Escrever nova canção…</option>`) +
       (tabs.length ? group('Minhas apostilas', tabs) : '') +
@@ -493,7 +510,7 @@ export function createLessonView(
     editor.open(progress.songs?.find((s) => s.id === id));
   }
   $('m-new').onclick = () => write();
-  $('m-open').onclick = async () => {
+  $('m-open').onclick = $('m-open2').onclick = async () => {
     const file = await pickFile();
     if (!file) return;
     const list = readTabs(await file.text().catch(() => ''));

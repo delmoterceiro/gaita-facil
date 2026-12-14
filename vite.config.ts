@@ -22,7 +22,7 @@ export default defineConfig({
         start_url: '.',
         scope: '.',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         theme_color: '#e4eef7',
         background_color: '#e4eef7',
         categories: ['music', 'education'],

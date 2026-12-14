@@ -524,3 +524,27 @@ div.on-review .field{margin-top:18px}
 #p-vio .place{margin:4px 0}
 #p-vio .seq{margin:4px 0}
 }
+
+/* Conta: aviso no alto e na abertura */
+#syncok{border:0;background:none;width:44px;padding:10px;color:var(--ok)}
+#syncbar button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:8px;border-color:var(--warn);color:var(--warn);font-size:14px;font-weight:600;text-align:left;line-height:1.25}
+#syncbar b{flex:none;text-decoration:underline}
+.hacc{width:min(100%,520px);margin-bottom:8px}
+.hacc button{width:100%;min-height:52px}
+#home .hacc p{margin:0 0 8px;font-size:16px}
+#home .hmsg{margin:0 0 16px;font-size:14px;color:var(--mut)}
+.tabtop{margin-top:6px}
+.tabtop button{width:100%}
+
+/* Endereço antigo */
+.moved{display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:100dvh;max-width:480px;margin:0 auto;padding:24px}
+.moved h1{font-size:30px}
+.moved p{margin:0}
+.moved .main{min-height:52px}
+:is(#lbehind,#v-behind) span{flex:1 1 100%}
+:is(#lbehind,#v-behind) button{flex:1}
+@media (min-width:700px){
+:is(#lbehind,#v-behind) span{flex:1 1 180px}
+:is(#lbehind,#v-behind) button{flex:none}
+}
+.moved button{padding-block:8px;line-height:1.3}

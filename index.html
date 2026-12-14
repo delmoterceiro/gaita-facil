@@ -29,10 +29,11 @@
   <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9zM9.2 14l2 2 3.6-3.8"/></symbol>
 </defs></svg>
 
 <header class="wrap">
-  <div class="brand"><h1>Estudo Musical</h1><button id="inst-sw"><span></span><svg aria-hidden="true"><use href="#i-swap"/></svg></button><button id="gear" aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></div>
+  <div class="brand"><h1>Estudo Musical</h1><button id="inst-sw"><span></span><svg aria-hidden="true"><use href="#i-swap"/></svg></button><button id="syncok" class="hide" aria-label="Sincronizado com a sua conta. Abrir Ajustes"><svg aria-hidden="true"><use href="#i-cloud"/></svg></button><button id="gear" aria-label="Ajustes"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></div>
   <nav role="tablist">
     <button role="tab" id="t-afi" data-m="afi" aria-selected="false">Afinador</button>
     <button role="tab" id="t-vio" data-m="vio" aria-selected="false">Lições</button>
@@ -44,6 +45,7 @@
     <button role="tab" id="t-can" data-m="can" aria-selected="false">Canto</button>
   </nav>
 </header>
+<div class="wrap hide" id="syncbar"><button><span></span><b></b></button></div>
 
 <section class="wrap ltop hide" id="ltop">
   <div class="picks">
@@ -51,7 +53,10 @@
     <label id="msongbox" class="hide"><span>Música</span><select id="msong"></select></label>
     <label><span id="lselname">Lição</span><select id="lsel"></select></label>
   </div>
-  <div class="place hide" id="lplace"><span></span><button>Voltar para lá</button></div><p class="lhits" id="lhits"></p>
+  <div class="tabtop hide" id="tabtop"><button id="m-open2">Abrir músicas da apostila</button></div>
+  <div class="place hide" id="lplace"><span></span><button>Voltar para lá</button></div>
+  <div class="place hide" id="lbehind"><span></span><button>Fazer agora</button><button>Dispensar</button></div>
+  <p class="lhits" id="lhits"></p>
   <p class="read" id="tp-text"></p>
 </section>
 
@@ -77,6 +82,7 @@
 <section class="wrap hide" id="p-vio">
   <div class="picks vpick"><label><span>Módulo</span><select id="v-mod"></select></label><label><span>Lição</span><select id="v-sel"></select></label></div>
   <div class="place hide" id="v-place"><span></span><button>Voltar para lá</button></div>
+  <div class="place hide" id="v-behind"><span></span><button>Fazer agora</button><button>Dispensar</button></div>
   <p class="lhits" id="v-hits"></p>
   <div id="v-stage">
     <div class="seq vseq" id="v-seq"></div>
@@ -283,6 +289,11 @@
 <dialog id="home" aria-labelledby="h-title">
   <h2 id="h-title">Estudo Musical</h2>
   <p>O que vamos estudar?</p>
+  <div class="hacc hide" id="h-acc">
+    <p><b>Já usa o app em outro aparelho?</b></p>
+    <button class="main" id="h-in">Entrar com Google e recuperar meu progresso</button>
+  </div>
+  <p class="hmsg" id="h-msg" aria-live="polite"></p>
   <div class="hpick">
     <button data-inst="gaita"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="8" y="34" width="104" height="18" rx="9"/><rect x="8" y="68" width="104" height="18" rx="9"/><rect class="holes" x="14" y="52" width="92" height="16"/><path class="teeth" d="M22 52v16M32 52v16M42 52v16M51 52v16M60 52v16M69 52v16M78 52v16M88 52v16M98 52v16"/></svg><span>Gaita</span></button>
     <button data-inst="violao"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(38 60 60)"><rect x="55" y="0" width="10" height="60" rx="2"/><rect x="51" y="-10" width="18" height="17" rx="4"/><path d="M60 46c14 0 20 7 20 16 0 7-4 9-4 14s9 9 9 20c0 13-11 21-25 21s-25-8-25-21c0-11 9-15 9-20s-4-7-4-14c0-9 6-16 20-16z"/><circle class="mouth" cx="60" cy="73" r="8"/><path class="mouth" d="M50 99h20v5H50z"/></g></svg><span>Violão</span></button>

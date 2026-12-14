@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GUITAR_LESSONS, rightHand, type NotesLesson } from '../src/guitar/lessons';
-import { isDone, practiced, resumeAt, type Stop } from '../src/lessons/place';
+import { isDone, practiced, resumeAt, skippedAt, type Stop } from '../src/lessons/place';
 import type { Progress } from '../src/storage';
 import { merge } from '../src/sync/merge';
 import { readCopy } from '../src/backup';
@@ -30,6 +30,21 @@ describe('Onde parou', () => {
     expect(resumeAt(fresh({ hits: { a: 3, b: 0 }, best: { b: 12 } }), 'gai', list)).toBe(1);
     expect(resumeAt(fresh({ hits: { a: 3, b: 3 } }), 'vio', list)).toBe(2);
     expect(resumeAt(fresh({ done: { d: true }, stop: { vio: 'd' } }), 'vio', list)).toBe(3);
+  });
+});
+
+describe('Ficaram para trás', () => {
+  it('conta as puladas antes de onde parou, sem as leituras', () => {
+    const l: Stop[] = list.map((s) => ({ ...s, optional: s.id === 'b' }));
+    const p = fresh({ done: { a: true }, stop: { gai: 'd' } });
+    expect(skippedAt(p, 'gai', l)).toEqual([2]);
+    expect(skippedAt(fresh(), 'gai', l)).toEqual([]);
+  });
+  it('voltar à pulada leva de novo adiante', () => {
+    const p = fresh({ done: { a: true, b: true, d: true }, stop: { gai: 'd' } });
+    practiced(p, 'gai', list[2], true);
+    expect(skippedAt(p, 'gai', list)).toEqual([]);
+    expect(resumeAt(p, 'gai', list)).toBe(3);
   });
 });
 

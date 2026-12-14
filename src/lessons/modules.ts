@@ -53,7 +53,7 @@ const region = (id: string, title: string, bars: SongNote[][]): Song => ({ id, t
 
 const WHOLE: CourseItem[] = [
   about('gt1'),
-  holes('g1', '1 · Depois do 7, o ar se inverte', 'Do 7 em diante, aspirar dá uma nota mais grave que soprar no furo seguinte. Compare: -7 e 7; depois, -8 e 8.', '-7 7 -8 8 -8 7'),
+  holes('g1', '1 · Depois do 7, o ar se inverte', 'Do 7 em diante, aspirar dá uma nota mais grave que soprar no mesmo furo. Compare: -7 e 7; depois, -8 e 8.', '-7 7 -8 8 -8 7'),
   holes('g2', '2 · Subindo do 7 ao 9', 'Região aguda: pouco ar e boca pequena. Se a nota não sair, sopre ainda mais leve.', '7 -8 8 -9 9'),
   holes('g3', '3 · Até o 10', 'Os furos 9 e 10 pedem um fio de ar. Na região aguda falta o Si: do -10 (Lá) vai direto ao 10 (Dó).', '7 -8 8 -9 9 -10 10'),
   song(region('g4', 'Brilha, Brilha no agudo', [

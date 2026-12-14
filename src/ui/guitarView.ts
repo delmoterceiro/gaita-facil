@@ -9,17 +9,18 @@ import { COURSE_SONGS } from '../guitar/courseSongs';
 import { OPEN, PluckChecker, STRINGS, Tuner, midiOf, posName } from '../guitar/guitar';
 import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, rightHand, type GuitarLesson, type PlayLesson, type PlayPosition } from '../guitar/lessons';
 import { CHAPTERS } from '../theory/chapters';
-import { isDone, practiced, resumeAt, type Stop } from '../lessons/place';
+import { isDone, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, setLabel } from './dom';
 import { chordDiagram, fretboard } from './guitarArt';
 import { beatChips, songButton } from './songStage';
+import { createBehind } from './behind';
 
 const REPLAY_SECONDS = 3;
 const NEXT_SECONDS = 6;
 /** Compassos tocados em "Ouvir". */
 const LISTEN_BARS = 4;
-const STOPS: Stop[] = GUITAR_LESSONS.map((l) => ({ key: l.id, id: l.id, need: l.times }));
+const STOPS: Stop[] = GUITAR_LESSONS.map((l) => ({ key: l.id, id: l.id, need: l.times, optional: l.kind === 'read' }));
 const RIGHT: Record<string, string> = { p: 'polegar (P)', i: 'indicador (I)', m: 'médio (M)', a: 'anelar (A)' };
 const LEFT = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
 /** Um dedo por casa; a casa 5 fica com o mínimo. */
@@ -96,6 +97,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
 
   // ----- lições -----
   const resume = (): number | null => resumeAt(progress, 'vio', STOPS);
+  const behind = createBehind('vio', $('v-behind'), STOPS, (i) => {
+    open(i);
+    window.scrollTo(0, 0);
+  });
   let idx = resume() ?? 0;
   /** Refazendo uma lição concluída: acertos só desta vez, sem mexer no que está salvo. */
   let redo: number | null = null;
@@ -169,6 +174,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     const stop = finished ? null : resume();
     const away = stop !== null && stop !== idx;
     $('v-place').classList.toggle('hide', !away);
+    behind.show(finished ? [] : skippedAt(progress, 'vio', STOPS), idx, (i) => {
+      const m = moduleOf(GUITAR_LESSONS[i]);
+      return numbered(m)[m.items.indexOf(GUITAR_LESSONS[i])];
+    });
     if (away) {
       const s = GUITAR_LESSONS[stop];
       const m = moduleOf(s);

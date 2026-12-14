@@ -1,11 +1,10 @@
 // Ajustes: salvar e abrir a cópia do progresso, e levar tudo do endereço antigo para o novo.
-import { applyCopy, exportProgress, fromLink, readCopy, toLink, type Copy } from '../backup';
+import { applyCopy, exportProgress, fromLink, readCopy, type Copy } from '../backup';
 import { saveProgress, type Progress } from '../storage';
 import { $, pickFile } from './dom';
 import { sendFiles } from './share';
+import { COPY_LINK as LINK, isOldHome, newHome } from './moved';
 
-const NEW_HOME = 'https://estudo-musical.vercel.app/';
-const LINK = '#copia=';
 /** Marca, entre uma abertura e outra, que a cópia acabou de entrar. */
 const DONE = 'copia-ok';
 
@@ -49,10 +48,10 @@ export function setupBackup(progress: Progress, hash: string, open: () => void):
   };
 
   // ----- mudança de endereço -----
-  $('bakmove').classList.toggle('hide', !location.hostname.endsWith('.github.io'));
+  $('bakmove').classList.toggle('hide', !isOldHome());
   $('bakmove').onclick = async () => {
     say('Abrindo o endereço novo…');
-    location.href = NEW_HOME + LINK + (await toLink(progress, new Date()));
+    location.href = await newHome(progress);
   };
   async function arrive(hash: string): Promise<void> {
     if (!hash.startsWith(LINK)) return;

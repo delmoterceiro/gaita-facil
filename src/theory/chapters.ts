@@ -330,7 +330,7 @@ export const GROUPS: { title: string; area: Area; chapters: Chapter[] }[] = [
       {
         id: 'G.3', title: 'As três regiões',
         text: 'Do 1 ao 3 é a região grave; do 4 ao 7, a média; do 8 ao 10, a aguda. Só a média tem a escala completa.',
-        gaita: 'No grave, relaxe o queixo. No agudo, use um fio de ar. Do 7 em diante, aspirar dá uma nota mais grave que soprar no furo seguinte.',
+        gaita: 'No grave, relaxe o queixo. No agudo, use um fio de ar. Do 7 em diante, aspirar dá uma nota mais grave que soprar no mesmo furo.',
         examples: [{ label: 'Grave, média, aguda', notes: run([60, 72, 84, 96]) }],
         exercise: { kind: 'seq', task: 'Toque 4, 6 e 7, sempre com pouco ar.', seq: ['4', '6', '7'], done: 'Isso! Essa é a região média.' },
       },

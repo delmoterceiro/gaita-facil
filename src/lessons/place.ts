@@ -3,7 +3,7 @@ import type { Progress } from '../storage';
 
 type Course = 'gai' | 'vio';
 /** Uma lição na ordem do curso; `need` = acertos para concluir. */
-export interface Stop { key: string; id: string; need: number }
+export interface Stop { key: string; id: string; need: number; /** Leitura: não conta como pulada. */ optional?: boolean }
 
 /** `done` não volta atrás: refazer uma lição não apaga a conclusão. */
 export const isDone = (p: Progress, id: string, need: number): boolean => !!p.done?.[id] || (need > 0 && (p.hits[id] || 0) >= need);
@@ -22,4 +22,10 @@ export function resumeAt(p: Progress, course: Course, list: Stop[]): number | nu
   if (i < 0) return null;
   while (i < list.length - 1 && isDone(p, list[i].id, list[i].need)) i++;
   return i;
+}
+
+/** Índices das lições não concluídas antes de onde o aluno está. */
+export function skippedAt(p: Progress, course: Course, list: Stop[]): number[] {
+  const at = resumeAt(p, course, list) ?? 0;
+  return list.flatMap((s, i) => (i < at && !s.optional && !isDone(p, s.id, s.need) ? [i] : []));
 }
