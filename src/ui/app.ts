@@ -119,10 +119,15 @@ export function startApp(): void {
     if (sounding() || (mic.live && now - heardAt < REST_MS)) return mode === 'teo' ? 'theory' : 'practice';
     return reading && now - touchedAt < READING_MS && !document.querySelector('dialog[open]') ? 'theory' : null;
   });
-  const today = setupToday(() => !!progress.inst, () => {
+  const today = setupToday(() => progress.inst, (to) => {
     home.close();
-    const i = progress.inst ?? 'gaita';
-    setInst(i, i === 'violao' ? 'vio' : 'lic');
+    const guitarist = progress.inst === 'violao';
+    setInst(guitarist ? 'violao' : 'gaita', to === 'song' ? (guitarist ? 'cif' : 'mus') : guitarist ? 'vio' : 'lic');
+    window.scrollTo(0, 0);
+    if (guitarist) return;
+    if (to === 'song') lesson.findSong();
+    else if (to === 'warm') lesson.warmUp();
+    else lesson.goOn();
   });
   const tests = createTestsView(progress);
   document.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => (b.dataset.open === 'metro' ? metro : today).open()));

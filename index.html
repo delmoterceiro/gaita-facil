@@ -145,7 +145,7 @@
     <div class="row" id="draw"></div>
   </div>
   <div class="legend"><span>Cima: sopre</span><span>Baixo: aspire (–)</span></div>
-  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="main hide" id="lnextmod">Próximo módulo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button><button class="hide" id="lreturn">Voltar à música</button></div>
+  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="main hide" id="lresume">Continuar de onde parei</button><button class="main hide" id="lnextmod">Próximo módulo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button><button class="hide" id="lreturn">Voltar à música</button></div>
   <p class="msg" id="msg"></p>
 </section>
 
@@ -333,7 +333,8 @@
 <dialog id="today" aria-labelledby="d-title">
   <h2 id="d-title">Hoje</h2>
   <button class="main" id="d-go">Continuar de onde parei</button>
-  <p>Se quiser: uma nota longa para aquecer, a lição em que você parou ou uma música de que você gosta.</p>
+  <button id="d-warm">Aquecer com uma nota longa</button>
+  <button id="d-song">Escolher uma música</button>
   <button id="d-close">Fechar</button>
 </dialog>
 

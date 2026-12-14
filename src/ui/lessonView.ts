@@ -34,6 +34,8 @@ import { difficulty } from '../lessons/finder';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
+/** Lição "Nota longa", usada para aquecer. */
+const WARM_UP = 'n2';
 /** Entre um passo e outro das aulas guiadas. */
 const STEP_SECONDS = 5;
 /** Entre uma tentativa e outra. */
@@ -69,6 +71,12 @@ export interface LessonView {
   micOff(): void;
   /** Mostra as lições, o treino de músicas ou nada. */
   show(tab: 'lic' | 'mus' | null): void;
+  /** Abre a lição em que o aluno parou. */
+  goOn(): void;
+  /** Abre a "Nota longa" sem mudar o lugar em que o aluno parou. */
+  warmUp(): void;
+  /** Abre a busca de músicas. */
+  findSong(): void;
   target(): Target;
   /** O exercício mostra na gaita o que foi ouvido (um acorde, por exemplo, não mostra). */
   readonly showHeard: boolean;
@@ -104,6 +112,9 @@ export function createLessonView(
   let heardRound = -1;
   /** Para onde voltar depois de um treino recomendado. */
   let returnTo: { track: string; id: string } | null = null;
+  /** Lição aberta só para aquecer: não muda onde o aluno parou nem segue para a próxima. */
+  let warm = false;
+  let warming = false;
   let idx = 0;
   let item: CourseItem = course[0];
   /** Refazendo uma lição concluída: acertos só desta vez, sem mexer no que está salvo. */
@@ -221,7 +232,9 @@ export function createLessonView(
   function hit(finished: boolean): void {
     if (redo !== null) redo++;
     else progress.hits[item.id] = counted() ? hits() + 1 : 1;
+    const stop = progress.stop?.gai;
     if (isModule(track)) practiced(progress, 'gai', { key: `${track}|${item.id}`, id: item.id, need: need(item) }, finished || hits() >= need(item));
+    if (warm && stop) progress.stop!.gai = stop;
     saveProgress(progress);
     markLists();
   }
@@ -261,6 +274,7 @@ export function createLessonView(
   function open(i: number): void {
     stopCountdown();
     player.stop();
+    warm = warming;
     idx = i;
     item = course[i];
     toStep(0);
@@ -268,7 +282,7 @@ export function createLessonView(
     // lição já concluída: refazer pede novos acertos, mas a conclusão fica
     redo = counted() && isDone(progress, item.id, need(item)) ? 0 : null;
     if (redo === 0 && isModule(track)) (progress.done ??= {})[item.id] = true;
-    remember(item.id);
+    if (!warm) remember(item.id);
     markLists();
     let help = helpByItem.get(item.id);
     if (!help) helpByItem.set(item.id, (help = new Map()));
@@ -302,6 +316,7 @@ export function createLessonView(
     rewind = false;
     $('lrepeat').classList.add('hide');
     $('lnextmod').classList.add('hide');
+    $('lresume').classList.add('hide');
   }
 
   function countTo(text: (n: number) => string, seconds: number, then: () => void): void {
@@ -343,6 +358,10 @@ export function createLessonView(
     const n = next();
     if (item.kind === 'theory') hit(true);
     if (item.kind !== 'theory') $('lrepeat').classList.remove('hide');
+    if (warm) {
+      $('lresume').classList.remove('hide');
+      return say(text, true);
+    }
     if (!n) {
       if (!isModule(track)) return say(text + ' Agora experimente "No tempo".', true);
       const more = nextModule();
@@ -558,10 +577,28 @@ export function createLessonView(
     openTrack(id);
     window.scrollTo(0, 0);
   });
-  $('m-find').onclick = () => {
+  const findSong = ($('m-find').onclick = (): void => {
     pause();
     finder.open();
-  };
+  });
+  /** Continua na lição em que parou; sem nenhuma, fica a que está aberta. */
+  function goOn(): void {
+    const at = resume();
+    returnTo = null;
+    if (at) jump(at);
+  }
+  $('lresume').onclick = goOn;
+  function warmUp(): void {
+    const at = resume();
+    const m = MODULES.find((x) => x.items.some((c) => c.id === WARM_UP))!;
+    const was = progress.module;
+    returnTo = null;
+    // quem ainda está nela (ou nem começou) faz a lição normal
+    warming = !!at && at.id !== WARM_UP;
+    jump({ track: m.id, id: WARM_UP });
+    if (warming) progress.module = was;
+    warming = false;
+  }
   const abc = createAbcView((s) => editor.open({ id: '', title: s.title, meter: s.meter, text: s.text, about: s.about }));
   $('m-abc').onclick = () => {
     pause();
@@ -1010,6 +1047,9 @@ export function createLessonView(
       if (countdown || player.playing || ear.playing || coach.state.done) return;
       if (coach.state.step || coach.phase !== 'lesson') restart();
     },
+    goOn,
+    warmUp,
+    findSong,
     show(tab) {
       const on = tab !== null;
       active = on;
