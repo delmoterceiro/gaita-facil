@@ -210,7 +210,10 @@ describe('Módulos do curso', () => {
     for (const c of all) {
       if (c.kind !== 'rhythm') continue;
       const notes = c.bars.flat();
-      for (const b of c.bars) expect(b.reduce((a, n) => a + n.beats, 0), c.id).toBe(BEATS_PER_BAR);
+      const meter = c.meter ?? BEATS_PER_BAR;
+      const sums = c.bars.map((b) => b.reduce((a, n) => a + n.beats, 0));
+      if (sums[0] < meter) sums.push(sums.shift()! + sums.pop()!); // entrada antes do 1
+      for (const x of sums) expect(x, c.id).toBe(meter);
       for (const n of notes) expect(['', '4', '-4', '5']).toContain(n.hole);
       for (const bpm of [45, 60, 75, 90]) {
         const j = new TimingJudge(notes, bpm, { strict: true, level: LEVELS[0] });
@@ -230,7 +233,7 @@ describe('Módulos do curso', () => {
     }
   });
   it('gaita inteira: passa por todos os furos e a detecção acerta cada um', () => {
-    const items = MODULES.find((m) => m.id === 'gai')!.items;
+    const items = MODULES.filter((m) => m.id === 'gai' || m.id === 'gra').flatMap((m) => m.items);
     const used = new Set(items.flatMap((c) => c.seq));
     for (let n = 1; n <= 10; n++) expect(used.has(String(n)), `furo ${n}`).toBe(true);
     for (const h of used)
@@ -238,6 +241,21 @@ describe('Módulos do curso', () => {
         const f = yin(hole(h, 0.1, { amp }).subarray(0, 2048), SR, 70, 2200);
         expect(toNote(f).midi, h).toBe(HOLE_TO_MIDI[h]);
       }
+  });
+  it('salto: começa sempre no 4 e não repete o anterior', () => {
+    const s = all.find((c) => c.id === 'o7')!;
+    if (s.kind !== 'skill') throw new Error('o7');
+    const x = s.make();
+    let old = 0;
+    for (let r = 0; r < 4; r++) {
+      const m = x.sound!.midis;
+      expect(m[0]).toBe(72);
+      expect([74, 76, 79, 84]).toContain(m[1]);
+      expect(m[1]).not.toBe(old);
+      old = m[1];
+      for (const midi of m) for (let t = 0; t < 400; t += 20) x.push({ dt: 20, midi, cents: 0, level: 0.1, dip: false, tol: 30, amp: () => 0 });
+    }
+    expect(x.done).toBe(true);
   });
   it('cada exercício começa do zero e tem o que mostrar', () => {
     for (const c of all) {
@@ -250,7 +268,7 @@ describe('Módulos do curso', () => {
     }
   });
   it('um som que não é gaita não conclui exercício de som', () => {
-    for (const c of MODULES.find((m) => m.id === 'som')!.items) {
+    for (const c of MODULES.filter((m) => m.id === 'som' || m.id === 'ben').flatMap((m) => m.items)) {
       if (c.kind !== 'skill') continue;
       const s = c.make();
       drive(s, concat([tone(180, { seconds: 3, harmonics: HARMONICA, vibratoCents: 20 }), silence(0.3)]));

@@ -11,9 +11,8 @@ export const RHYTHM_THEORY: Theory[] = [
   { id: 'rt1', title: 'Compasso e duração', seq: [], done: 'Agora você já sabe contar um compasso!',
     text: 'As batidas andam em grupos iguais, os compassos. Em quase todas as músicas daqui são 4 batidas: conte 1, 2, 3, 4 e volte ao 1. A barrinha atrás da nota mostra quantas batidas ela dura. Na partitura, a nota de 1 batida é a semínima, a de 2 é a mínima e a de 4 é a semibreve.',
     practice: [
-      listen('Passo 1 de 3: ouça um compasso de notas de 1 batida, um de 2 e um de 4.', [bar('4 4 4 4'), bar('4:2 4:2'), bar('4:4')]),
-      play('Passo 2 de 3: agora toque o mesmo, contando por dentro.', [bar('4 4 4 4'), bar('4:2 4:2'), bar('4:4')]),
-      play('Passo 3 de 3: compasso de 3, como na valsa. Conte 1, 2, 3.', [bar('4 5 5'), bar('4 5 5'), bar('4:3')], 3),
+      listen('Passo 1 de 2: ouça um compasso de notas de 1 batida, um de 2 e um de 4.', [bar('4 4 4 4'), bar('4:2 4:2'), bar('4:4')]),
+      play('Passo 2 de 2: agora toque o mesmo, contando por dentro.', [bar('4 4 4 4'), bar('4:2 4:2'), bar('4:4')]),
     ] },
   { id: 'rt2', title: 'Pausa', seq: [], done: 'Isso! O silêncio também tem hora certa.',
     text: 'Pausa é silêncio com duração: o ar para, a contagem não. Ela faz parte da música tanto quanto as notas. Aproveite para respirar.',
@@ -33,17 +32,31 @@ export const RHYTHM_THEORY: Theory[] = [
       listen('Passo 1 de 2: ouça. A nota longa passa do 2, e a curta entra logo depois.', twice('4:1.5 4:0.5 4 4')),
       play('Passo 2 de 2: toque "tááá-a, tá, tá, tá".', twice('4:1.5 4:0.5 4 4')),
     ] },
-  { id: 'rt4', title: 'Antes do 1 e fora da batida', seq: [], done: 'Ótimo! Agora você reconhece esses dois jeitos nas músicas.',
-    text: 'Nem toda música começa no 1. Às vezes uma ou duas notas entram antes, como em "Cai, Cai, Balão": a contagem já considera isso. E uma nota pode entrar no "e", entre duas batidas, e durar por cima da próxima. Esse balanço se chama síncope e aparece muito na música brasileira.',
+  { id: 'rt4', title: 'Antes do 1', seq: [], done: 'Ótimo! Agora você já sabe a hora de entrar.',
+    text: 'Nem toda música começa no 1. Às vezes uma ou mais notas entram antes, como em "Cai, Cai, Balão". O nome disso é anacruse. Conte o compasso inteiro por dentro e entre na batida certa: aqui, a contagem já considera isso.',
     practice: [
-      { ...listen('Passo 1 de 4: depois da contagem, ouça uma nota no 4, antes de o compasso começar.', [bar('4'), bar('5 5 5 5'), bar('4:3')]), countIn: true },
-      play('Passo 2 de 4: toque. A primeira nota entra no 4 da contagem.', [bar('4'), bar('5 5 5 5'), bar('4:3')]),
-      listen('Passo 3 de 4: ouça a síncope: curta, longa, curta. "Tá, tááá, tá".', twice('4:0.5 4 4:0.5 4:2')),
-      play('Passo 4 de 4: bata o pé na batida e toque a síncope por cima.', twice('4:0.5 4 4:0.5 4:2')),
+      { ...listen('Passo 1 de 2: depois da contagem, ouça uma nota no 4, antes de o compasso começar.', [bar('4'), bar('5 5 5 5'), bar('4:3')]), countIn: true },
+      play('Passo 2 de 2: toque. A primeira nota entra no 4 da contagem.', [bar('4'), bar('5 5 5 5'), bar('4:3')]),
+    ] },
+  { id: 'rt7', title: 'Compasso de três', seq: [], done: 'Isso! É a contagem da valsa.',
+    text: 'Algumas músicas andam em grupos de 3 batidas: 1, 2, 3, 1, 2, 3. É o balanço da valsa. O 1 é um pouco mais forte, e o 2 e o 3 são leves. Uma nota que enche esse compasso dura 3 batidas.',
+    practice: [
+      listen('Passo 1 de 2: ouça dois compassos de 3 e uma nota longa. Conte 1, 2, 3.', [bar('4 5 5'), bar('4 5 5'), bar('4:3')], 3),
+      play('Passo 2 de 2: agora toque. Ponha um pouco mais de ar no 1.', [bar('4 5 5'), bar('4 5 5'), bar('4:3')], 3),
+    ] },
+  { id: 'rt6', title: 'Fora da batida', seq: [], done: 'Muito bem! Esse é o balanço de muitas músicas brasileiras.',
+    text: 'Uma nota pode entrar no "e", entre duas batidas, e durar por cima da próxima. Isso se chama síncope. O pé continua marcando a batida; a nota é que passa por cima. Aparece em "O Meu Boi Morreu".',
+    practice: [
+      listen('Passo 1 de 2: ouça a síncope: curta, longa, curta. "Tá, tááá, tá".', twice('4:0.5 4 4:0.5 4:2')),
+      play('Passo 2 de 2: bata o pé na batida e toque a síncope por cima.', twice('4:0.5 4 4:0.5 4:2')),
     ] },
 ];
 
 const example = (id: string, title: string, seq: string, text: string): Theory => ({ id, title, text, seq: seq.split(' ') });
+
+export const SCALE_THEORY: Theory[] = [
+  example('et1', 'Tom e semitom', '5 -5 4 -4', 'Semitom é a menor distância entre duas notas. Do 5 ao -5 (Mi e Fá) há um semitom: soam quase coladas. Do 4 ao -4 (Dó e Ré) há um tom, o dobro. A escala maior segue esta ordem: tom, tom, semitom, tom, tom, tom, semitom.'),
+];
 
 export const WHOLE_THEORY: Theory[] = [
   example('gt1', 'As três regiões', '3 4 6 7', 'A gaita tem três regiões: grave (1 a 3), média (4 a 7) e aguda (8 a 10). Cada uma pede um ar diferente: solto no grave, leve no agudo. Toque estes quatro furos sem mudar a força e veja qual reclama.'),
@@ -53,13 +66,17 @@ export const WHOLE_THEORY: Theory[] = [
 export const SOUND_THEORY: Theory[] = [
   example('st1', 'De onde vem o som bonito', '4 -4 5 -5', 'O ar vem da barriga, não das bochechas. Garganta aberta, ombros soltos e os lábios úmidos por dentro da gaita, não só encostados. Se a nota sai presa, é quase sempre força demais.'),
   example('st2', 'Separar e ligar', '5 5 4', 'Há dois jeitos de ir de uma nota a outra. Separando, a língua corta o ar, como em "tá, tá". Ligando, o ar não para e só a gaita anda. A mesma melodia muda de jeito conforme a escolha.'),
-  example('st3', 'Vibrato e bend', '-4 4 -4', 'O vibrato balança o som em torno da nota. O bend faz a nota descer e ficar mais grave. Os dois nascem dentro da boca e da garganta, não na força do ar. Vá devagar: cinco minutos por dia bastam.'),
+  example('st3', 'Vibrato', '-4 4 -4', 'Vibrato é um balanço leve e regular do som em torno da nota. Ele dá vida às notas longas. Nasce na garganta ou na mão em concha, não na força do ar. Vá devagar: cinco minutos por dia bastam.'),
+  example('bt1', 'Como o bend funciona', '4 -4 4', 'Bend é fazer a nota aspirada descer sem trocar de furo. Quem faz isso é a língua, que recua e muda o espaço dentro da boca: passe de "i" para "ô". Força não ajuda. Leva dias ou semanas, e nenhuma música do curso depende dele.'),
 ];
 
 export const EAR_THEORY: Theory[] = [
   example('ot1', 'Como treinar o ouvido', '4 5 6', 'Primeiro escute inteiro, sem tocar. Depois cante, mesmo baixinho. Só então procure na gaita. Para achar a nota, pergunte uma coisa só: é mais grave ou mais aguda do que a que acabei de tocar?'),
   example('ot2', 'Cinco notas que combinam', '4 -4 5 6 -6 7', 'Dó, Ré, Mi, Sol e Lá formam a escala pentatônica: sem o Fá e o Si, quase nada soa errado. Com ela se cria de ouvido. Repita uma ideia curta, mude só o final e descanse no Dó.'),
 ];
+
+/** Distância entre duas notas, de ouvido. */
+const INTERVALS = example('ot3', 'Intervalos', '4 -4 4 5 4 6 4 7', 'Intervalo é a distância entre duas notas. Conte os nomes, com a primeira junto: Dó, Ré, Mi é uma terça. Do 4 saem quatro para guardar: -4 é a segunda, 5 é a terça, 6 é a quinta e 7 é a oitava. Quanto maior o intervalo, maior o salto no ouvido.');
 
 export const READ_THEORY: Theory[] = [
   example('pt1', 'Linhas, espaços e clave', '3 4', 'A pauta tem cinco linhas e quatro espaços, contados de baixo para cima. Quanto mais alta a nota, mais aguda. A clave de Sol se enrola na 2ª linha: ali fica o Sol do furo 3. O Dó do furo 4 fica no 3º espaço.'),
@@ -85,4 +102,4 @@ export const READ_THEORY: Theory[] = [
   example('pt5', 'Sustenido e bemol', '5 -5 -7 7', 'O sustenido (#) sobe a nota um semitom, e o bemol (♭) desce. A gaita em Dó não tem essas notas prontas: algumas só saem com bend. Antes de tirar uma música, olhe o começo da pauta: sem # nem ♭ ao lado da clave, a chance é boa.'),
 ];
 
-export const MODULE_THEORY: Theory[] = [...RHYTHM_THEORY, ...WHOLE_THEORY, ...SOUND_THEORY, ...EAR_THEORY, ...READ_THEORY];
+export const MODULE_THEORY: Theory[] = [...RHYTHM_THEORY, ...SCALE_THEORY, INTERVALS, ...WHOLE_THEORY, ...SOUND_THEORY, ...EAR_THEORY, ...READ_THEORY];

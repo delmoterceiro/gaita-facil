@@ -7,7 +7,7 @@ import { BEATS, strokes } from '../guitar/beats';
 import { CHORD } from '../guitar/chords';
 import { COURSE_SONGS, chordAt, countIn, lyricParts, melody, nextChord, songChords, type CourseSong } from '../guitar/courseSongs';
 import { saveProgress, type Progress } from '../storage';
-import { $, escapeHtml, setLabel } from './dom';
+import { $, escapeHtml, onClosed, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
 
 /** Compassos por linha. */
@@ -116,7 +116,7 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
     const todo: { at: number; go: (t: number) => AudioScheduledSourceNode[] }[] = [];
     for (let i = -wait; i < 0; i++) todo.push({ at: i, go: (t) => [beep(ac, 'square', (i + wait) % b.meter ? 900 : 1300, t, 0.05, 0.08)] });
     for (let i = 0; i < end; i++) {
-      const strong = i % 2 === 0;
+      const strong = b.meter === 3 ? i % 3 === 0 : i % 2 === 0;
       todo.push({ at: i, go: (t) => (on.bat ? [drum(ac, strong ? 'kick' : 'snare', t), drum(ac, 'hat', t)] : [beep(ac, 'square', i % b.meter ? 900 : 1300, t, 0.04, 0.05)]) });
       todo.push({ at: i + 0.5, go: (t) => (on.bat ? [drum(ac, 'hat', t)] : []) });
     }
@@ -206,7 +206,7 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
     say('Sem problema. Diminua a velocidade e toque de novo.');
   };
   $('g-close').onclick = () => box.close();
-  box.onclose = stop;
+  onClosed(box, stop);
 
   return {
     open,

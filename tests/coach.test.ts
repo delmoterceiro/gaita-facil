@@ -143,7 +143,7 @@ describe('Curso, teoria e canções', () => {
     const ids = (m: string): string => MODULES.find((x) => x.id === m)!.items.map((c) => c.id).join(' ');
     expect(ids('lic')).toBe('tg n1 n2 tr l1 t1 l2 l3 e4 s2 ap:rhody ap:lightly');
     expect(ids('rit')).toBe('t3 tm rt1 r1 r2 r3 rt2 r4 n3 s3 ap:brilha ap:marcha');
-    expect(ids('esc')).toBe('t2 l4 t4 rt5 r5 rt3 r6 s1 r7 rt4 r8 s4');
+    expect(ids('esc')).toBe('t2 et1 l4 t4 rt5 r5 rt3 r6 s1 r7 r8 s4 ap:jingle ap:gato');
   });
 
   it('nada do curso antigo se perdeu: as lições mudaram de lugar, não de id', () => {
@@ -152,15 +152,25 @@ describe('Curso, teoria e canções', () => {
     for (const id of before.split(' ')) expect(now.has(id), id).toBe(true);
   });
 
-  it('as aprovações dos dois primeiros módulos só pedem o que já foi ensinado', () => {
-    const items = MODULES.slice(0, 2).flatMap((m) => m.items);
+  it('cada módulo do caminho termina com duas aprovações, que só pedem o que já foi ensinado', () => {
+    const path = MODULES.filter((m) => /^\d/.test(m.title));
+    expect(path).toHaveLength(8);
+    for (const m of path) {
+      expect(m.items.filter((c) => c.kind === 'song' && c.exam), m.title).toHaveLength(2);
+      for (const c of m.items.slice(-2)) expect(c.id.startsWith(EXAM), m.title).toBe(true);
+    }
+    const items = path.flatMap((m) => m.items);
+    const at = (id: string): number => items.findIndex((c) => c.id === id);
     items.forEach((c, i) => {
       if (c.kind !== 'song' || !c.exam) return;
       expect(c.id.startsWith(EXAM)).toBe(true);
       const known = new Set(items.slice(0, i).flatMap((x) => (x.kind === 'lesson' ? x.seq : [])));
       for (const h of c.seq) expect(known.has(h), `${c.label}: ${h}`).toBe(true);
-      // meia batida e nota pontuada só entram no módulo 3
-      for (const n of c.song.bars.flat()) expect(Number.isInteger(n.beats), c.label).toBe(true);
+      const beats = c.song.bars.flat().map((n) => n.beats);
+      const sum = (b: { beats: number }[]): number => b.reduce((a, n) => a + n.beats, 0);
+      if (beats.some((b) => b % 1 === 0.5)) expect(i, c.label).toBeGreaterThan(at('r6'));
+      if (c.song.meter === 3) expect(i, c.label).toBeGreaterThan(at('r10'));
+      if (sum(c.song.bars[0]) < (c.song.meter ?? 4)) expect(i, c.label).toBeGreaterThan(at('r9'));
     });
   });
 

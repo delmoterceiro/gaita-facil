@@ -27,3 +27,16 @@ export const pickFile = (): Promise<File | null> =>
     input.onchange = input.oncancel = end;
     input.click();
   });
+
+/** Para os sons quando a janela fecha. O aviso do navegador chega depois: se ela já reabriu, ele é ignorado, para não calar o que acabou de começar. */
+export function onClosed(box: HTMLDialogElement, stop: () => void): void {
+  const close = box.close.bind(box);
+  box.close = (v) => {
+    close(v);
+    stop();
+  };
+  // botão voltar e Esc fecham sem passar por aqui
+  box.addEventListener('close', () => {
+    if (!box.open) stop();
+  });
+}

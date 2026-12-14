@@ -4,6 +4,8 @@ import type { Run } from './lessons/advice';
 import type { MySong } from './lessons/mySongs';
 import type { TabSong } from './lessons/tabs';
 import type { Sheet } from './guitar/sheets';
+import type { Days } from './practice';
+import type { Check } from './appTests';
 
 const KEY = 'gaitavoz-v1';
 
@@ -46,6 +48,12 @@ export interface Progress {
   known?: Record<string, boolean>;
   /** Margem de afinação, em cents. */
   tol?: number;
+  /** Segundos de estudo por dia e aparelho. */
+  days?: Days;
+  /** Meta diária, em minutos. */
+  goal?: number;
+  /** Respostas da tela "Testes do app". */
+  checks?: Record<string, Check>;
 }
 
 /** Só quem nunca usou o app vê o tutorial sozinho; chamar antes de gravar qualquer coisa. */
@@ -78,6 +86,7 @@ export const onSaveFailed = (f: (failed: boolean) => void): void => {
 
 /** Para quem desfaz a mudança e dá o próprio aviso. false: armazenamento cheio ou bloqueado. */
 export function trySave(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
+  if (leaving) return true;
   try {
     storage?.setItem(KEY, JSON.stringify(p));
   } catch {
@@ -86,6 +95,12 @@ export function trySave(p: Progress, storage: Storage | undefined = globalThis.l
   if (storage) warn?.(false);
   saved?.();
   return !!storage;
+}
+
+let leaving = false;
+/** Troca tudo pelo que veio da conta ou de uma cópia. Só antes de recarregar: daqui em diante, o que está na memória é velho e não grava mais. */
+export function replaceProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
+  return (leaving = trySave(p, storage));
 }
 
 /** Guarda o progresso; se não couber, o aviso aparece no alto da tela. */

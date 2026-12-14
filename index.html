@@ -78,6 +78,7 @@
   <div class="astrings" id="a-strings" role="group" aria-label="Cordas, da mais grossa à mais fina"></div>
   <div class="ctl lact2"><button id="a-auto" class="hide">Descobrir a corda sozinho</button></div>
   <p class="tip">Toque no nome da corda para ouvir a nota certa e travar nela. Gire a tarraxa devagar e toque de novo a cada volta. Corda de nylon nova desafina muito nos primeiros dias: é normal.</p>
+  <div class="ctl lact2"><button data-open="metro">Metrônomo</button><button data-open="today">Hoje</button></div>
 </section>
 
 <section class="wrap hide" id="p-vio">
@@ -150,6 +151,7 @@
 <main class="wrap">
   <section class="panel" id="p-det">
     <p>O app mostra a nota, o furo na gaita em Dó e se você está afinado.</p>
+    <div class="ctl lact2"><button data-open="metro">Metrônomo</button><button data-open="today">Hoje</button></div>
     <p class="tip">Dica: sopre suave, com a boca relaxada, mirando um furo só. Se aparecerem notas trocando rápido, você está pegando dois furos.</p>
     <div class="report" id="r-det"></div>
   </section>
@@ -212,6 +214,7 @@
   <button id="updbtn">Procurar atualização</button>
   <p class="tip" id="updmsg" aria-live="polite"></p>
   <button id="install" class="hide">Instalar no celular</button>
+  <button id="testsbtn">Testes do app</button>
   <button id="cfgguide" class="gonly">Ver os primeiros passos</button>
   <button class="main" id="cfgclose">Fechar</button>
 </dialog>
@@ -300,6 +303,44 @@
     <button data-inst="violao"><svg viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(38 60 60)"><rect x="55" y="0" width="10" height="60" rx="2"/><rect x="51" y="-10" width="18" height="17" rx="4"/><path d="M60 46c14 0 20 7 20 16 0 7-4 9-4 14s9 9 9 20c0 13-11 21-25 21s-25-8-25-21c0-11 9-15 9-20s-4-7-4-14c0-9 6-16 20-16z"/><circle class="mouth" cx="60" cy="73" r="8"/><path class="mouth" d="M50 99h20v5H50z"/></g></svg><span>Violão</span></button>
     <button data-inst="teoria"><svg viewBox="0 0 120 60" aria-hidden="true"><path class="lines" d="M4 10H116M4 20H116M4 30H116M4 40H116M4 50H116"/><ellipse cx="34" cy="40" rx="8" ry="6"/><rect x="39" y="10" width="3" height="30"/><ellipse cx="62" cy="30" rx="8" ry="6"/><rect x="67" y="0" width="3" height="30"/><ellipse cx="90" cy="20" rx="8" ry="6"/><rect x="83" y="20" width="3" height="32"/></svg><span>Teoria musical</span></button>
   </div>
+  <div class="hmore" id="h-more"><button data-open="today"><b>Hoje</b><small id="h-today"></small></button><button data-open="metro"><b>Metrônomo</b><small>Só a batida, na sua velocidade</small></button></div>
+</dialog>
+
+<dialog id="today" aria-labelledby="d-title">
+  <h2 id="d-title">Hoje</h2>
+  <p class="dnow" id="d-now"></p>
+  <div class="bar"><i id="d-bar"></i></div>
+  <p id="d-msg"></p>
+  <button class="main" id="d-go">Continuar de onde parei</button>
+  <h3>Última semana</h3>
+  <ul class="dweek" id="d-week"></ul>
+  <p class="tip" id="d-month"></p>
+  <h3>Sugestão para hoje</h3>
+  <ul class="dplan" id="d-plan"></ul>
+  <label class="field">Meta de cada dia<select id="d-goal"></select></label>
+  <p class="tip">O tempo conta só enquanto você toca, ouve ou acompanha algo no app. Um dia entra na sequência a partir de 5 minutos, mesmo sem cumprir a meta.</p>
+  <button id="d-close">Fechar</button>
+</dialog>
+
+<dialog id="metro" aria-labelledby="mt-title">
+  <h2 id="mt-title">Metrônomo</h2>
+  <div class="mtdots" id="mt-dots" aria-hidden="true"></div>
+  <p class="mtbpm"><b id="mt-bpm"></b> batidas por minuto</p>
+  <input type="range" id="mt-range" step="1" aria-label="Velocidade, em batidas por minuto">
+  <div class="mtrow"><button id="mt-less5" aria-label="Menos 5">−5</button><button id="mt-less" aria-label="Menos 1">−1</button><button id="mt-more" aria-label="Mais 1">+1</button><button id="mt-more5" aria-label="Mais 5">+5</button></div>
+  <button id="mt-tap">Marcar com o dedo</button>
+  <p class="tip">Toque nesse botão no ritmo da música, pelo menos quatro vezes: o app acha a velocidade.</p>
+  <label class="field">Compasso<select id="mt-meter"><option value="1">Sem marcar o 1</option><option value="2">2 batidas</option><option value="3">3 batidas</option><option value="4">4 batidas</option></select></label>
+  <label class="check"><input type="checkbox" id="mt-half"> Marcar também o "e", entre as batidas</label>
+  <div class="gnav"><button id="mt-close">Fechar</button><button class="main" id="mt-go"><svg aria-hidden="true"><use href="#i-play"/></svg><span></span></button></div>
+</dialog>
+
+<dialog id="tests" aria-labelledby="x-title">
+  <h2 id="x-title">Testes do app</h2>
+  <p id="x-sum" aria-live="polite"></p>
+  <div id="x-list"></div>
+  <p class="smsg" id="x-msg" aria-live="polite"></p>
+  <div class="gnav"><button id="x-close">Fechar</button><button class="main" id="x-send">Enviar</button></div>
 </dialog>
 
 <dialog id="guide" aria-labelledby="g-title">

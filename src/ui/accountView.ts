@@ -1,5 +1,5 @@
 // Ajustes: entrar com Google e manter o progresso igual em todos os aparelhos.
-import { trySave, onSaved, type Progress } from '../storage';
+import { replaceProgress, onSaved, type Progress } from '../storage';
 import { shared, stable, withLocal, type Shared } from '../sync/merge';
 import type { Account } from '../sync/cloud';
 import { $ } from './dom';
@@ -96,7 +96,7 @@ export function setupAccount(progress: Progress, busy: () => boolean, open: () =
       } else if (stable(shared(progress)) !== stable(mine)) {
         again = true; // treinou enquanto a conta respondia: junta de novo
       } else if (asked || (!busy() && (document.hidden || !touched))) {
-        if (!trySave(withLocal(all, progress))) {
+        if (!replaceProgress(withLocal(all, progress))) {
           mark('Não sincronizado: falta espaço no aparelho.', 'Tentar');
           return status('O aparelho não deixou salvar. Libere espaço e tente de novo.');
         }

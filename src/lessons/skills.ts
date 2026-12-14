@@ -398,8 +398,15 @@ export function findNote(pool: string[], rounds = 5, rand: Random = Math.random)
 }
 
 /** Ouve uma frase curta e repete; a primeira nota aparece. */
-export function echo(pool: string[], length: number, rounds = 3, rand: Random = Math.random): SkillSession {
+export function echo(pool: string[], length: number, rounds = 3, rand: Random = Math.random, from?: string): SkillSession {
+  let before = '';
   const make = (): string[] => {
+    // salto a partir de uma nota fixa, sem repetir o anterior
+    if (from) {
+      const others = pool.filter((h) => h !== before);
+      before = others[Math.floor(rand() * others.length)];
+      return [from, before];
+    }
     // anda para furos próximos na lista: frases cantáveis, sem saltos grandes
     let i = Math.floor(rand() * pool.length);
     const out = [pool[i]];

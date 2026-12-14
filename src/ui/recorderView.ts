@@ -2,7 +2,7 @@
 import { CHORDS, INST_NAME, NoteLog, autoName, clock, fileName, uniqueName, type Inst } from '../recording/name';
 import { deleteRecording, listRecordings, putRecording, type Recording } from '../recording/store';
 import { noteName } from '../harmonica/harmonica';
-import { $, escapeHtml, setLabel } from './dom';
+import { $, escapeHtml, onClosed, setLabel } from './dom';
 import { canShare, sendFiles } from './share';
 
 const COUNT_SECONDS = 3;
@@ -338,7 +338,7 @@ export function createRecorderView(d: Deps): RecorderView {
   $('rc-stop').onclick = () => (screen === 'rec' ? stopRec() : void cancel());
   $('rc-cancel').onclick = () => void cancel();
   $('rc-close').onclick = () => box.close();
-  box.onclose = stopPlay;
+  onClosed(box, stopPlay);
   box.oncancel = (e) => {
     if (screen !== 'list') e.preventDefault(); // não perde a gravação com o botão voltar
   };

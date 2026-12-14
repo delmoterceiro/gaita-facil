@@ -124,7 +124,7 @@ export const songHoles = (s: Song): string[] => s.bars.flat().map((n) => n.hole)
 export type CourseItem =
   | { kind: 'lesson'; id: string; label: string; seq: string[]; lesson: Lesson; text?: string }
   /** Ritmo: só "No tempo", com conferência rígida. */
-  | { kind: 'rhythm'; id: string; label: string; seq: string[]; text: string; bars: SongNote[][] }
+  | { kind: 'rhythm'; id: string; label: string; seq: string[]; text: string; bars: SongNote[][]; meter?: number }
   /** Som, expressão, ouvido e criação; `backing`: acordes para tocar por cima. */
   | { kind: 'skill'; id: string; label: string; seq: string[]; text: string; make: () => SkillSession; backing?: number[][] }
   | { kind: 'theory'; id: string; label: string; seq: string[]; theory: Theory }

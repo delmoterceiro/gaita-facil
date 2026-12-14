@@ -4,10 +4,10 @@ import type { Progress } from './storage';
 const MARK = 'estudo-musical';
 /** Lista e tipo de cada campo que pode vir na cópia; o resto é ignorado. */
 const SHAPE: Record<keyof Progress, 'object' | 'array' | 'string' | 'number' | 'boolean'> = {
-  best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object', known: 'object', done: 'object', stop: 'object',
+  best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object', known: 'object', done: 'object', stop: 'object', days: 'object', checks: 'object',
   songs: 'array', sheets: 'array', tabs: 'array',
   last: 'string', song: 'string', theory: 'string', inst: 'string', module: 'string',
-  sessions: 'number', tol: 'number', lag: 'number', guide: 'boolean',
+  sessions: 'number', goal: 'number', tol: 'number', lag: 'number', guide: 'boolean',
 };
 
 export const exportProgress = (p: Progress, when: Date): string => JSON.stringify({ app: MARK, date: when.toISOString(), progress: p });
@@ -44,8 +44,11 @@ export function applyCopy(p: Progress, c: Copy): Progress {
   const songs = keep(p.songs, c.progress.songs);
   const sheets = keep(p.sheets, c.progress.sheets);
   const tabs = keep(p.tabs, c.progress.tabs);
+  // cada aparelho tem a sua parte do dia: ficam as duas
+  const days = { ...p.days, ...c.progress.days };
   return {
     best: {}, hits: {}, at: {}, runs: {}, level: {}, ...c.progress,
+    ...(Object.keys(days).length && { days }),
     ...(p.lag !== undefined && { lag: p.lag }),
     ...(songs.length && { songs }),
     ...(sheets.length && { sheets }),

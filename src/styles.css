@@ -342,7 +342,7 @@ dialog .tip{margin:6px 0 18px}
 
 /* Abertura */
 #home{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:var(--bg);text-align:center}
-#home[open]{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#home[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center}
 #home h2{font-size:34px;margin:0}
 #home p{font-size:18px;margin:8px 0 24px}
 .hpick{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,520px)}
@@ -549,3 +549,43 @@ div.on-review .field{margin-top:18px}
 :is(#lbehind,#v-behind) button{flex:none}
 }
 .moved button{padding-block:8px;line-height:1.3}
+
+/* Hoje, metrônomo e testes */
+.hmore{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(100%,520px);margin-top:14px}
+.hmore button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:8px}
+.hmore small{font-size:13px;line-height:1.3;color:var(--mut)}
+:is(#today,#metro,#tests)>button{width:100%}
+#today h3{font-size:17px;margin:18px 0 8px}
+.dnow{font:800 34px/1.1 Outfit,sans-serif;margin:0 0 10px}
+.dweek,.dplan,#x-list ul{list-style:none;margin:0;padding:0}
+.dweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:124px}
+.dweek li{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:13px}
+.dweek i{width:100%;min-height:3px;border-radius:4px;background:var(--staff)}
+.dweek .ok i{background:var(--ok)}
+.dplan li{padding:4px 0}
+.mtdots{display:flex;justify-content:center;gap:10px;margin:6px 0 10px}
+.mtdots span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:2px solid var(--line);font:800 22px Outfit,sans-serif}
+.mtdots .cur{background:var(--ink);border-color:var(--ink);color:#fff}
+.mtbpm{text-align:center;margin:0}
+.mtbpm b{display:block;font:800 56px/1.05 Outfit,sans-serif}
+#mt-range{width:100%;height:44px;margin:0;accent-color:var(--ink)}
+.mtrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.mtrow button{padding:0;font-weight:600}
+#metro .tip{margin:6px 0 12px}
+#metro .check{display:flex;align-items:center;gap:8px;min-height:44px}
+#mt-go{display:flex;align-items:center;justify-content:center;gap:8px}
+#tests{height:92dvh}
+#tests[open]{display:flex;flex-direction:column}
+#x-list{flex:1;overflow-y:auto;border-top:1px solid var(--line)}
+#x-list summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+#x-list summary::before{content:'▸';margin-right:8px}
+#x-list details[open]>summary::before{content:'▾'}
+#x-list li{padding:10px 0 14px;border-bottom:1px solid var(--line)}
+#x-list li p{margin:0 0 4px}
+#x-list .field{margin-top:8px;font-size:14px}
+#x-list input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+#x-sum,#x-msg{margin:0 0 8px}
+#today .bar{margin:0}
+.dplan li{display:flex;gap:8px}
+.dplan b{flex:0 0 58px}
+#today .field{margin-top:12px}

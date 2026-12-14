@@ -141,7 +141,7 @@ describe('Acordes e módulos', () => {
   });
 
   it('no tempo: conta um compasso, anda pelos acordes e termina', () => {
-    const l = PLAYS.find((x) => x.meter === 3)!;
+    const l = PLAYS.find((x) => x.id === 'v:p5')!;
     expect(playPosition(l, 0)).toEqual({ counting: true, beat: 1, bar: 0, slot: -1 });
     expect(playPosition(l, 3)).toEqual({ counting: false, beat: 1, bar: 0, slot: 0 });
     expect(playPosition(l, 5.5)).toEqual({ counting: false, beat: 3, bar: 0, slot: 5 });

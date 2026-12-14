@@ -7,7 +7,7 @@ import { GROUPS, beatTag, groupOf } from '../guitar/sheetGroups';
 import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
 import { isDone } from '../lessons/place';
 import { saveProgress, trySave, type Progress } from '../storage';
-import { $, escapeHtml, pickFile, setLabel } from './dom';
+import { $, escapeHtml, onClosed, pickFile, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
 import { songButton } from './songStage';
 
@@ -298,7 +298,7 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
     const s = progress.sheets?.find((x) => x.id === id);
     if (s) read(s);
   };
-  box.onclose = stop;
+  onClosed(box, stop);
   box.oncancel = (e) => {
     if (box.dataset.screen !== 'edit') return;
     e.preventDefault(); // não perde o que foi escrito

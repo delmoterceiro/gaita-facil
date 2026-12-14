@@ -2,7 +2,7 @@
 import { SongPlayer } from '../audio/songPlayer';
 import { parseSong, type MySong } from '../lessons/mySongs';
 import { humToHoles, type HumFrame, type HumKey } from '../singing/hum';
-import { $ } from './dom';
+import { $, onClosed } from './dom';
 
 const LISTEN_BPM = 75;
 const MAX_HUM_MS = 30000;
@@ -228,10 +228,10 @@ export function createSongEditor(h: {
     e.preventDefault();
     cancel();
   };
-  box.onclose = () => {
+  onClosed(box, () => {
     stopHum();
     player.stop();
-  };
+  });
   $('e-del').onclick = () => {
     if (!confirmed($('e-del'), 'Apagar mesmo?')) return say('Toque de novo para apagar. Não dá para desfazer.', true);
     h.remove(id);

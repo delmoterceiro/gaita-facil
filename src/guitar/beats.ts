@@ -15,6 +15,8 @@ export const BEATS = {
   quatro: B('Quatro descidas', '↓ ↓ ↓ ↓'),
   sobe: B('Para baixo e para cima', '↓ · ↓ ↑ ↓ · ↓ ↑'),
   balada: B('Balada', '↓p · ↓ma ↑i ↓p · ↓ma ↑i'),
+  valsa: B('Valsa', '↓p ↓ma ↓ma', 3),
+  dedilhado: B('Dedilhado', 'p i m a m i', 3),
 } satisfies Record<string, Beat>;
 export type BeatId = keyof typeof BEATS;
 

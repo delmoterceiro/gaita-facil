@@ -143,6 +143,8 @@ export const GUITAR_MODULES: GuitarModule[] = [
     mount('am', 'Montar o Am', 'Tem o mesmo desenho do E, uma corda para o lado. Do C para cá, só o dedo 3 muda de lugar.', 'Am', 3),
     beat('b3', 'G e C com a batida', 'Os dedos 2 e 3 andam juntos, uma corda para o lado. Leve-os primeiro.', 'G G C C G G C C', 'sobe', 50),
     beat('b4', 'G, D e C', 'Os três acordes mais comuns do tom de Sol. Se embolar, volte para uma batida por compasso e só depois complete.', 'G D C G G D C G', 'quatro', 60),
+    beat('b5', 'Valsa: conte em três', 'O compasso agora tem três batidas. No 1, o polegar desce nas cordas grossas; no 2 e no 3, a mão aberta desce de leve nas finas. É o "tum, tá, tá" da valsa.', 'G G C C D D G G', 'valsa', 60),
+    songs('v5', 'Músicas de aprovação, em valsa, com G, C e D. Comece em 50 ou 60. Conseguiu uma delas do começo ao fim sem parar? O módulo está cumprido.'),
     read('m5', 'Meta · Flores ou Love Me Do, devagar', '"Flores" usa A, D e E; "Love Me Do", G, C e D. Escolha uma, abra a cifra em Músicas e toque com a batida "para baixo e para cima", bem mais lento que a gravação. Grave uma vez no começo e outra depois de uma semana.', '', true),
   ] },
   { id: 'v6', title: '6 · Dedilhado', items: [
@@ -152,7 +154,8 @@ export const GUITAR_MODULES: GuitarModule[] = [
     pick('p3', 'Dedilhar o Am', 'O mesmo movimento. Só o baixo muda: agora é a 5ª corda.', [['Am', '5p 3i 2m 1a 2m 3i']]),
     pick('p4', 'Do Em ao Am', 'Cada acorde tem o seu baixo. Olhe para a mão esquerda e deixe a direita no automático.', [['Em', '6p 3i 2m 1a 2m 3i'], ['Am', '5p 3i 2m 1a 2m 3i']], 2),
     mount('b7', 'Montar o B7', 'Quatro dedos, e sem pestana. A 6ª corda não se toca. Os dedos 2 e 3 ficam na casa 2, com o 1 entre eles, na casa 1.', 'B7', 5),
-    play('p5', 'Dedilhar sem parar', 'São três batidas por compasso e duas notas em cada uma. Troque de acorde quando o polegar tocar.', 'Em Em Am Am Em B7 Em Em', PIMAMI, 45, 3),
+    beat('p5', 'Dedilhar sem parar', 'São três batidas por compasso e duas notas em cada uma. Troque de acorde quando o polegar tocar.', 'Em Em Am Am Em B7 Em Em', 'dedilhado', 45),
+    songs('v6', 'Músicas de aprovação, dedilhadas. Aqui você usa o G e o D com a mão direita do exercício anterior. Comece em 40: no dedilhado, devagar e igual vale mais que rápido.'),
     read('m6', 'Meta · Maluco Beleza, dedilhada', 'Usa G, D, Em, C, Am e B7: todos os acordes até aqui, sem pestana. Comece pela parte mais calma, com a cifra aberta em Músicas.', '', true),
   ] },
   { id: 'v7', title: '7 · Uma música inteira', items: [
@@ -171,6 +174,8 @@ export const GUITAR_MODULES: GuitarModule[] = [
     mount('f4', 'Descendo para a casa 3', 'Quanto mais perto da mão do violão, mais duras ficam as cordas. Só desça quando a casa 5 soar limpa.', '6 cordas na casa 3', 2),
     mount('f5', 'Duas cordas, na casa 1', 'A mais dura. É a pestana que o Fá pequeno usa.', '2 cordas na casa 1'),
     mount('f6', 'Fá pequeno', 'Só as quatro cordas finas. Ele já serve em quase toda música que pede F.', 'Fá pequeno'),
+    { ...beat('fc', 'Do C ao Fá pequeno', 'O dedo 1 já está na casa 1 da 2ª corda: deite-o para pegar também a 1ª. O dedo 2 desce uma corda fina, e o 3 vai para a 4ª. Toque no 1 e troque nas outras três batidas.', 'C', 'uma', 50), bars: ['C', 'Fá pequeno', 'C', 'Fá pequeno', 'C', 'Fá pequeno', 'C', 'C'] } as PlayLesson,
+    songs('v8', 'Músicas de aprovação, em Dó, com o Fá pequeno. Não espere a pestana inteira ficar boa: estas duas não precisam dela.'),
     mount('f7b', 'Sol com pestana, na casa 3', 'É o desenho do E com a pestana fazendo o papel da mão do violão. Na casa 3 vira G.', 'G com pestana', 2),
     mount('f8', 'Fá completo', 'O mesmo desenho, na casa 1. Se demorar semanas, é o normal: continue usando o Fá pequeno nas músicas.', 'F', 2),
   ] },

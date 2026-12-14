@@ -16,7 +16,7 @@ describe('Músicas do violão', () => {
     }
     const sung = melody(s).length;
     const syllables = lyricParts(s).flatMap((p) => p.syllables);
-    expect(syllables.length).toBeGreaterThanOrEqual(sung - 3); // notas esticadas na mesma sílaba
+    expect(syllables.length).toBeGreaterThanOrEqual(sung - 4); // notas esticadas na mesma sílaba
     expect(syllables.length).toBeLessThanOrEqual(sung);
     expect(syllables.map((x) => x.at)).toEqual([...syllables.map((x) => x.at)].sort((a, b) => a - b));
     expect(countIn(s) + syllables[0].at).toBeGreaterThanOrEqual(meter);

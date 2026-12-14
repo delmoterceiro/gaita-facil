@@ -685,7 +685,7 @@ export function createLessonView(
 
   function playSong(melody: boolean): void {
     if (item.kind !== 'song' && item.kind !== 'rhythm') return;
-    const song = item.kind === 'song' ? item.song : { bars: item.bars };
+    const song = item.kind === 'song' ? item.song : { bars: item.bars, meter: item.meter };
     const strict = item.kind === 'rhythm';
     const bpm = Number($<HTMLSelectElement>('bpm').value);
     const click = !melody && $<HTMLInputElement>('click').checked;

@@ -24,6 +24,9 @@ import { createSongStage } from './songStage';
 import { setupBackup } from './backupView';
 import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
+import { createMetronomeView } from './metronomeView';
+import { createTestsView } from './testsView';
+import { setupToday } from './todayView';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
 import { setupAwake } from './awake';
@@ -39,6 +42,8 @@ const MODES: Mode[] = ['det', 'lic', 'mus', 'teo', ...(SHOW_SINGING ? (['can'] a
 const GUITAR_MODES: Mode[] = ['afi', 'vio', 'cif', 'teo'];
 const PANEL: Record<Mode, string> = { afi: 'p-afi', vio: 'p-vio', cif: 'p-cif', det: 'p-det', lic: 'p-lic', mus: 'p-lic', teo: 'teo', can: 'p-can' };
 const LIVE_FMIN = 70;
+/** Silêncio, com o microfone ligado, que ainda conta como estudo (ms). */
+const REST_MS = 15_000;
 
 export function startApp(): void {
   const progress = loadProgress();
@@ -54,6 +59,8 @@ export function startApp(): void {
   let raf = 0;
   let last = 0;
   let mute = 0;
+  /** Última nota ouvida no microfone. */
+  let heardAt = -Infinity;
   let C = newSingState('grave');
 
   buildHarp();
@@ -96,7 +103,22 @@ export function startApp(): void {
   });
 
   // ----- tela acesa durante o treino -----
-  const awake = setupAwake(() => mic.live, () => lesson.busy || theory.busy || guitar.busy || stage.playing || sheets.rolling || recorder.playing);
+  const metro = createMetronomeView();
+  const sounding = (): boolean => lesson.busy || theory.busy || guitar.busy || stage.playing || sheets.rolling || recorder.playing || metro.playing;
+  const awake = setupAwake(() => mic.live, sounding);
+
+  // ----- tempo de estudo, metrônomo e testes -----
+  const today = setupToday(progress, () => sounding() || (mic.live && performance.now() - heardAt < REST_MS), () => {
+    home.close();
+    const i = progress.inst ?? 'gaita';
+    setInst(i, i === 'violao' ? 'vio' : 'lic');
+  });
+  const tests = createTestsView(progress);
+  document.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => (b.dataset.open === 'metro' ? metro : today).open()));
+  $('testsbtn').onclick = () => {
+    cfg.close();
+    tests.open();
+  };
 
   // ----- primeiros passos -----
   const guide = createGuide({
@@ -155,7 +177,10 @@ export function startApp(): void {
     theory.setArea(i === 'teoria' ? 'comum' : i);
     setMode(m);
   }
-  $('inst-sw').onclick = () => home.showModal();
+  $('inst-sw').onclick = () => {
+    $('h-today').textContent = today.summary;
+    home.showModal();
+  };
   home.oncancel = (e) => {
     if (!place) e.preventDefault(); // na primeira vez é preciso escolher
   };
@@ -206,7 +231,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || stage.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen;
+  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || stage.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen || metro.isOpen || tests.isOpen;
   const updater = startUpdater(inUse);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';
@@ -302,7 +327,10 @@ export function startApp(): void {
     const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.hearing);
     const b = mic.read();
     const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX, progress.inst === 'violao' ? GUITAR_FLOOR : undefined));
-    if (f) awake.touch();
+    if (f) {
+      awake.touch();
+      heardAt = ts;
+    }
     if (lagMeter) {
       // medindo o atraso: nada mais escuta os bipes
       if (lagMeter.push(f)) lagMeter = null;
@@ -444,6 +472,7 @@ export function startApp(): void {
     document.body.dataset.inst = 'gaita';
     theory.setArea('gaita');
     setMode(m);
+    $('h-today').textContent = today.summary;
     home.showModal();
   }
 }

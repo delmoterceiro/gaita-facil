@@ -11,7 +11,8 @@ export interface Module {
   items: CourseItem[];
 }
 
-const rhythm = (id: string, label: string, text: string, bars: SongNote[][]): CourseItem => ({ kind: 'rhythm', id, label, text, bars, seq: [] });
+const rhythm = (id: string, label: string, text: string, bars: SongNote[][], meter?: number): CourseItem =>
+  ({ kind: 'rhythm', id, label, text, bars, seq: [], ...(meter && { meter }) });
 const holes = (id: string, t: string, text: string, seq: string): CourseItem => {
   const s = seq.split(' ');
   return { kind: 'lesson', id, label: t, text, seq: s, lesson: { id, t, seq: s } };
@@ -65,7 +66,7 @@ const PULSE: CourseItem[] = [
 ];
 
 const SCALE: CourseItem[] = [
-  theory('t2'), lesson(3), theory('t4'),
+  theory('t2'), about('et1'), lesson(3), theory('t4'),
   about('rt5'),
   rhythm('r5', 'Meia batida', 'Duas notas na mesma batida: conte "um-e, dois-e". Use a língua: "tá-tá".',
     [bar('4 4 4:0.5 4:0.5 4'), bar('4 4 4:0.5 4:0.5 4')]),
@@ -75,16 +76,27 @@ const SCALE: CourseItem[] = [
   song('s1'),
   rhythm('r7', 'Trocando o ar no tempo', 'O mesmo ritmo, agora alternando 4 e -4. A troca do ar acontece junto com a batida.',
     [bar('4 -4 4 -4'), bar('4:2 -4:2'), bar('4 -4 4:0.5 -4:0.5 4')]),
-  about('rt4'),
   rhythm('r8', 'Juntando tudo', 'Curtas, longas, pausa e ponto, em dois furos. Comece em 45 se parecer rápido.',
     [bar('4:1.5 -4:0.5 5 r'), bar('5:0.5 -4:0.5 4 -4:2'), bar('4:1.5 -4:0.5 5 r'), bar('5 -4 4:2')]),
   song('s4'),
+  exam('jingle', 'time'), exam('gato', 'time'),
+];
+
+const ENTRY: CourseItem[] = [
+  about('rt4'),
+  rhythm('r9', 'Contar a entrada', 'A música começa no 4. Espere por dentro: "1, 2, 3", e entre. O último compasso fica mais curto, porque devolve essa batida.',
+    [bar('4'), bar('5 5 4 4'), bar('-4 -4 4 4'), bar('5 5 4 4'), bar('-4 -4 4')]),
+  free('caibalao'), free('saints'),
+  about('rt7'),
+  rhythm('r10', 'Valsa', 'Conte 1, 2, 3. A nota do 1 leva um pouco mais de ar; as do 2 e do 3 são leves.',
+    [bar('4 5 5'), bar('4 -4 -4'), bar('4 5 5'), bar('-4:3'), bar('4 5 5'), bar('4 -4 -4'), bar('5:2 -4'), bar('4:3')], 3),
+  exam('peixe', 'time'), exam('smoky', 'time'),
 ];
 
 /** Músicas já conhecidas, numa região nova da gaita. */
 const region = (id: string, title: string, bars: SongNote[][]): Song => ({ id, title, bars });
 
-const WHOLE: CourseItem[] = [
+const HIGH: CourseItem[] = [
   about('gt1'),
   holes('g1', 'Depois do 7, o ar se inverte', 'Do 7 em diante, aspirar dá uma nota mais grave que soprar no mesmo furo. Compare: -7 e 7; depois, -8 e 8.', '-7 7 -8 8 -8 7'),
   holes('g2', 'Subindo do 7 ao 9', 'Região aguda: pouco ar e boca pequena. Se a nota não sair, sopre ainda mais leve.', '7 -8 8 -9 9'),
@@ -93,6 +105,10 @@ const WHOLE: CourseItem[] = [
     bar('7 7 9 9'), bar('-10 -10 9:2'), bar('-9 -9 8 8'), bar('-8 -8 7:2'),
   ])),
   free('parabens'),
+  exam('canoa', 'time'), exam('grace', 'time'),
+];
+
+const LOW: CourseItem[] = [
   holes('g5', 'Descendo ao 3', 'Região grave: mais ar, devagar, com a boca relaxada. O 3 é o Sol abaixo do 4.', '4 3 4 -3 3 4'),
   holes('g6', 'Furos 1 e 2', 'Relaxe o queixo e deixe o ar vir da barriga. O 2 aspirado costuma custar a sair: isso é normal.', '1 -1 2 -1 1'),
   about('gt2'),
@@ -103,6 +119,7 @@ const WHOLE: CourseItem[] = [
   free('silencio'),
   free('ciranda'),
   holes('g9', 'A gaita toda, soprando', 'Do 1 ao 10 sem parar: a cada região, menos ar. São só três notas, Dó, Mi e Sol, que se repetem.', '1 2 3 4 5 6 7 8 9 10'),
+  exam('ode', 'time'), exam('clementine', 'time'),
 ];
 
 const SOUND: CourseItem[] = [
@@ -112,11 +129,18 @@ const SOUND: CourseItem[] = [
   skill('e3', 'Fraco e forte', 'A mesma nota, primeiro bem fraca e depois forte. A altura não muda, só a quantidade de ar.', () => softLoud('4')),
   about('st2'),
   skill('e5', 'Ligar as notas', 'O contrário: um ar só, e a gaita desliza. Não pode haver silêncio entre as notas.', () => legato(['4', '5', '6', '5', '4'])),
+  free('largo'),
   skill('e6', 'Dois furos juntos', 'Agora é de propósito: abra um pouco a boca e sopre o 4 e o 5 ao mesmo tempo.', () => chord(['4', '5'])),
   skill('e7', 'Acorde de Dó', 'Três furos juntos, 4, 5 e 6, formam o acorde de Dó. Serve para acompanhar quem canta.', () => chord(['4', '5', '6'])),
   skill('e8', 'Acorde aspirado', 'Aspire 4, 5 e 6 juntos: é o acorde de Ré menor. Alternar os dois já soa como acompanhamento.', () => chord(['-4', '-5', '-6'])),
   about('st3'),
   skill('e9', 'Vibrato', 'Vibrato são ondas regulares no som. Segure a nota e faça o ar pulsar devagar, com a garganta ou abrindo e fechando a mão.', () => vibrato('-4')),
+  exam('lullaby', 'time'), exam('luar', 'time'),
+];
+
+/** À parte: leva semanas, e nenhuma música depende dele. */
+const BENDS: CourseItem[] = [
+  about('bt1'),
   skill('e10', 'Primeiro bend: -4', 'Bend faz a nota descer sem trocar de furo. Aspire o 4 e mova a língua de "i" para "ô". Leva dias ou semanas: se cansar, pare e volte amanhã.', () => bend('-4')),
   skill('e11', 'Bend no -3', 'O -3 desce até três meios tons; aqui basta o primeiro. Controle é mais importante que força.', () => bend('-3')),
 ];
@@ -130,11 +154,16 @@ const EAR: CourseItem[] = [
   about('ot1'),
   skill('o1', 'Ache a nota: 4, 5 ou 6', 'O app toca uma nota escondida e você procura na gaita. Toque em "Ouvir" quantas vezes quiser.', () => findNote(['4', '5', '6'])),
   skill('o2', 'Ache a nota: do 4 ao 6', 'Agora entram também as aspiradas. Cante a nota antes de procurar: ajuda muito.', () => findNote(['4', '-4', '5', '-5', '6'])),
+  about('ot3'),
+  skill('o7', 'Qual foi o salto?', 'O app toca o 4 e mais uma nota; repita as duas. Pense no tamanho do salto: segunda, terça, quinta ou oitava?', () => echo(['-4', '5', '6', '7'], 2, 4, Math.random, '4')),
   skill('o3', 'Eco de 3 notas', 'Ouça a frase e repita. Só a primeira nota aparece; as outras surgem quando você acerta.', () => echo(['4', '-4', '5', '-5', '6'], 3)),
   skill('o4', 'Eco de 4 notas', 'Frases um pouco maiores, do 4 ao 7. Guarde o desenho: sobe, desce ou repete?', () => echo(['4', '-4', '5', '-5', '6', '-6', '-7', '7'], 4)),
+  free('jacques'),
   about('ot2'),
   skill('o5', 'Crie sozinho', 'Com estas seis notas, nada soa errado. Invente uma melodia e termine no 4, que é a "casa".', () => improvise(PENTA, '4')),
   skill('o6', 'Crie com acompanhamento', 'Toque em "Ouvir" para a base começar e invente por cima. Com a base tocando, o app não confere nada. Depois, crie sem ela para concluir.', () => improvise(PENTA, '4', 16), BACKING),
+  about('rt6'),
+  exam('swing', 'time'), exam('boi', 'time'),
 ];
 
 const READING: CourseItem[] = [
@@ -164,9 +193,12 @@ export const MODULES: Module[] = [
   { id: 'lic', title: '1 · Primeiro som', items: FIRST },
   { id: 'rit', title: '2 · Pulso', items: PULSE },
   { id: 'esc', title: '3 · Escala e notas curtas', items: SCALE },
-  { id: 'gai', title: '4 · Gaita inteira', items: WHOLE },
-  { id: 'som', title: '5 · Som e expressão', items: SOUND },
-  { id: 'ouv', title: '6 · Ouvido e criação', items: EAR },
-  // não é requisito: bom depois do módulo 3
+  { id: 'ent', title: '4 · Entrada e compasso de três', items: ENTRY },
+  { id: 'gai', title: '5 · Agudos', items: HIGH },
+  { id: 'gra', title: '6 · Graves', items: LOW },
+  { id: 'som', title: '7 · Som e expressão', items: SOUND },
+  { id: 'ouv', title: '8 · Ouvido e criação', items: EAR },
+  // não são requisito: partitura é boa depois do módulo 3; bend, quando quiser
   { id: 'par', title: 'Extra · Ler partitura', items: READING },
+  { id: 'ben', title: 'Extra · Bend', items: BENDS },
 ].map((m) => ({ ...m, items: numbered(m.items) }));

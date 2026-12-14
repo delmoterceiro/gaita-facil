@@ -3,13 +3,14 @@
 import { FROM_LIST } from '../backup';
 import { MAX_RUNS } from '../lessons/advice';
 import type { Progress } from '../storage';
+import type { Check } from '../appTests';
 
 export type Shared = Partial<Progress>;
 type Rec = Record<string, unknown>;
 
-const RECORDS = ['best', 'hits', 'at', 'runs', 'level', 'known', 'done', 'stop'] as const;
+const RECORDS = ['best', 'hits', 'at', 'runs', 'level', 'known', 'done', 'stop', 'days', 'checks'] as const;
 const LISTS = ['songs', 'sheets'] as const;
-const VALUES = ['last', 'song', 'theory', 'inst', 'guide', 'module', 'tol'] as const;
+const VALUES = ['last', 'song', 'theory', 'inst', 'guide', 'module', 'tol', 'goal'] as const;
 
 /** Texto igual para conteúdo igual, sem depender da ordem dos campos. */
 export const stable = (v: unknown): string =>
@@ -53,6 +54,8 @@ const BOTH: Record<(typeof RECORDS)[number], (a: never, b: never) => unknown> = 
   known: (a: boolean, b: boolean) => a || b,
   done: (a: boolean, b: boolean) => a || b,
   stop: (a: string) => a,
+  days: (a: number, b: number) => Math.max(a, b), // cada aparelho tem a sua parte do dia
+  checks: (a: Check, b: Check) => (a.at >= b.at ? a : b), // vale a resposta mais nova
   runs: (a: unknown[], b: unknown[]) => [...b, ...a.filter((x) => !b.some((y) => same(x, y)))].slice(-MAX_RUNS),
 };
 
