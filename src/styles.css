@@ -535,7 +535,8 @@ div.on-review .field{margin-top:18px}
 #home .hacc p{margin:0 0 8px;font-size:16px}
 #home .hmsg{margin:0 0 16px;font-size:14px;color:var(--mut)}
 .tabtop{margin-top:6px}
-.tabtop button{width:100%}
+.tabtop:not(.hide){display:flex;gap:8px}
+.tabtop button{flex:1}
 
 /* Endereço antigo */
 .moved{display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:100dvh;max-width:480px;margin:0 auto;padding:24px}
@@ -589,3 +590,21 @@ div.on-review .field{margin-top:18px}
 .dplan li{display:flex;gap:8px}
 .dplan b{flex:0 0 58px}
 #today .field{margin-top:12px}
+
+/* Buscar música e importar ABC */
+#find{height:92dvh}
+#find[open]{display:flex;flex-direction:column}
+#find h2:focus{outline:0}
+:is(#find,#abc) :is(input:not([type=checkbox]),textarea){font:inherit;font-weight:400;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:8px 12px}
+:is(#find,#abc) .field{margin-bottom:10px}
+#find .check{display:flex;align-items:center;gap:8px;min-height:44px}
+#f-sum{margin:4px 0 8px;font-size:15px}
+#f-list,#b-changes{list-style:none;margin:0;padding:0}
+#f-list{flex:1;min-height:120px;overflow-y:auto;border-top:1px solid var(--line);margin-bottom:12px}
+#f-list li{border-bottom:1px solid var(--line)}
+#f-list button{display:block;width:100%;min-height:56px;padding:10px 4px;border:0;border-radius:0;background:none;text-align:left}
+#f-list small{display:block;margin-top:2px;font-size:14px;color:var(--mut)}
+#abc textarea{resize:vertical;font-size:15px}
+#b-file{width:100%;margin-bottom:10px}
+#b-changes li{margin:0 0 8px;padding-left:14px;border-left:3px solid var(--line)}
+#b-use:disabled{opacity:.45}

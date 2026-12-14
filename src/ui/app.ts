@@ -231,7 +231,7 @@ export function startApp(): void {
     });
   };
   // ----- atualização -----
-  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || stage.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen || metro.isOpen || tests.isOpen;
+  const inUse = (): boolean => mic.live || cfg.open || lesson.busy || theory.busy || guitar.busy || sheets.isOpen || stage.isOpen || $<HTMLDialogElement>('editor').open || recorder.isOpen || metro.isOpen || tests.isOpen || !!document.querySelector('#find[open],#abc[open]');
   const updater = startUpdater(inUse);
   $('updbtn').onclick = async () => {
     $('updmsg').textContent = 'Procurando…';

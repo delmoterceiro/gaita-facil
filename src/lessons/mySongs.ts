@@ -11,6 +11,8 @@ export interface MySong {
   meter: number;
   /** Como foi digitada: "4 -4 5:2 p". */
   text: string;
+  /** De onde veio, quando foi importada. */
+  about?: string;
   /** Tom e andamento de quem cantou, para as próximas frases combinarem. */
   hum?: HumKey;
 }
@@ -67,7 +69,7 @@ export function parseSong(text: string, meter = BEATS_PER_BAR): Parsed {
 export function mySongs(p: Progress): Song[] {
   return (p.songs ?? []).flatMap((s) => {
     const { bars, error } = parseSong(s.text, s.meter);
-    return error ? [] : [{ id: s.id, title: s.title, meter: s.meter, bars }];
+    return error ? [] : [{ id: s.id, title: s.title, meter: s.meter, bars, ...(typeof s.about === 'string' && { about: s.about }) }];
   });
 }
 

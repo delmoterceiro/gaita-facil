@@ -26,6 +26,10 @@ import { highlightHarp, type Target } from './harp';
 import { createStaff, holeLabel } from './staff';
 import { createSongEditor } from './songEditor';
 import { createBehind } from './behind';
+import { createSongFinder } from './songFinder';
+import { createAbcView } from './abcView';
+import { creditText } from '../lessons/credits';
+import { difficulty } from '../lessons/finder';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
@@ -423,15 +427,17 @@ export function createLessonView(
     $('lstage').classList.toggle('hide', !active);
     $('songctl').classList.toggle('hide', !timed);
     $('mysongs').classList.toggle('hide', !music);
+    $('findtop').classList.toggle('hide', !music);
     // sem nenhuma apostila aberta, o botão fica logo abaixo da lista de músicas
-    $('tabtop').classList.toggle('hide', !music || !!progress.tabs?.length);
+    $('m-open2').classList.toggle('hide', !!progress.tabs?.length);
     $('m-edit').classList.toggle('hide', !isMine(track));
     $('levelbox').classList.toggle('hide', !isSong);
     if (isSong) $<HTMLSelectElement>('level').value = String(songLevel());
     const text = item.kind === 'theory' ? item.theory.text : 'text' in item ? item.text ?? '' : '';
     $('tp-text').classList.toggle('hide', !text);
     $('tp-text').textContent = text;
-    $('strains').textContent = item.kind === 'song' && item.song.trains ? `Esta música treina: ${item.song.trains}.` : '';
+    $('strains').textContent = item.kind !== 'song' ? ''
+      : [item.song.trains && `Esta música treina: ${item.song.trains}.`, `Dificuldade ${difficulty(item.song)} de 5.`, creditText(item.song) || item.song.about].filter(Boolean).join(' ');
     const info = LESSON_NOTES[item.id];
     $('lnote').classList.toggle('hide', !info);
     if (info) {
@@ -521,12 +527,28 @@ export function createLessonView(
     fillSongs();
     openTrack(id);
   }
-  function write(id?: string): void {
+  const pause = (): void => {
     player.stop();
     stopCountdown();
+  };
+  function write(id?: string): void {
+    pause();
     editor.open(progress.songs?.find((s) => s.id === id));
   }
   $('m-new').onclick = () => write();
+  const finder = createSongFinder(progress, () => songs, (id) => {
+    openTrack(id);
+    window.scrollTo(0, 0);
+  });
+  $('m-find').onclick = () => {
+    pause();
+    finder.open();
+  };
+  const abc = createAbcView((s) => editor.open({ id: '', title: s.title, meter: s.meter, text: s.text, about: s.about }));
+  $('m-abc').onclick = () => {
+    pause();
+    abc.open();
+  };
   $('m-open').onclick = $('m-open2').onclick = async () => {
     const file = await pickFile();
     if (!file) return;

@@ -56,6 +56,9 @@ export const TEST_GROUPS: { title: string; tests: AppTest[] }[] = [
     T('A25', 'Estude alguns minutos e abra a tela Hoje.', 'O tempo conta só enquanto você toca, ouve ou acompanha.'),
     T('A26', 'Com a conta ligada, estude no celular e no tablet no mesmo dia.', 'A tela Hoje soma os dois.'),
     T('A27', 'Responda alguns testes aqui e toque em "Enviar".', 'O texto sai com os códigos certos.'),
+    T('G41', 'Músicas, "Buscar música": procure "brasileira" e depois marque "Só com furos que já sei".', 'A lista faz sentido para o que você já estudou.'),
+    T('G42', 'Compare três músicas de dificuldade 1, 3 e 5.', 'A ordem bate com o que você sente ao tocar.'),
+    T('G43', 'Músicas, "Importar ABC": cole uma música que você conhece, toque em "Conferir" e em "Ouvir".', 'A melodia soa certa, e ela aparece em "Minhas canções".'),
     T('G40', 'Teoria: 2.6, 4.6, 4.7 e, em Só gaita, segunda posição.', 'Dá para entender, e os exemplos ajudam.'),
   ] },
   { title: 'Violão', tests: [

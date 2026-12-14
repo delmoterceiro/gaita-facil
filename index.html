@@ -54,7 +54,7 @@
     <label id="msongbox" class="hide"><span>Música</span><select id="msong"></select></label>
     <label><span id="lselname">Lição</span><select id="lsel"></select></label>
   </div>
-  <div class="tabtop hide" id="tabtop"><button id="m-open2">Abrir músicas da apostila</button></div>
+  <div class="tabtop hide" id="findtop"><button id="m-find">Buscar música</button><button id="m-open2">Abrir apostila</button></div>
   <div class="place hide" id="lplace"><span></span><button>Voltar para lá</button></div>
   <div class="place hide" id="lbehind"><span></span><button>Fazer agora</button><button>Dispensar</button></div>
   <p class="lhits" id="lhits"></p>
@@ -157,7 +157,7 @@
   </section>
 
   <section class="panel hide" id="p-lic">
-    <div class="ctl hide" id="mysongs"><button id="m-edit" class="hide">Editar esta canção</button><button id="m-new">Escrever nova canção</button><button id="m-open">Abrir músicas da apostila</button></div>
+    <div class="ctl hide" id="mysongs"><button id="m-edit" class="hide">Editar esta canção</button><button id="m-new">Escrever nova canção</button><button id="m-abc">Importar ABC</button><button id="m-open">Abrir músicas da apostila</button></div>
     <div class="lnote hide" id="lnote"><p id="lskill"></p><button id="ltheory"><span>Ver teoria</span></button></div>
     <p class="tip" id="lbest"></p>
     <div class="hide" id="songctl">
@@ -237,6 +237,27 @@
     <button type="button" id="e-del" class="hide">Apagar canção</button>
   </div>
   <div class="gnav"><button type="button" id="e-cancel">Cancelar</button><button type="button" class="main" id="e-save">Salvar</button></div>
+</dialog>
+
+<dialog id="find" aria-labelledby="f-title">
+  <h2 id="f-title" tabindex="-1">Buscar música</h2>
+  <label class="field">Nome ou origem<input id="f-text" type="search" placeholder="Ex.: brasileira" autocomplete="off" enterkeyhint="search"></label>
+  <label class="field">Dificuldade<select id="f-max"><option value="5">Todas</option><option value="1">Só 1, a mais fácil</option><option value="2">Até 2</option><option value="3">Até 3</option><option value="4">Até 4</option></select></label>
+  <label class="check"><input type="checkbox" id="f-known"> Só com furos que já sei</label>
+  <p id="f-sum" aria-live="polite"></p>
+  <ul id="f-list"></ul>
+  <button id="f-close">Fechar</button>
+</dialog>
+
+<dialog id="abc" aria-labelledby="b-title">
+  <h2 id="b-title">Importar ABC</h2>
+  <p class="tip">ABC é música escrita em letras. Na internet, procure o nome da música e "abc notation", copie tudo e cole aqui. O app acha os furos, e você confere antes de salvar.</p>
+  <label class="field">Música em ABC<textarea id="b-text" rows="7" placeholder="X:1" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>
+  <button id="b-file">Abrir arquivo</button>
+  <label class="field hide" id="b-pickbox">Qual música<select id="b-pick"></select></label>
+  <p class="emsg" id="b-msg" aria-live="polite"></p>
+  <ul id="b-changes"></ul>
+  <div class="gnav"><button id="b-cancel">Cancelar</button><button class="main" id="b-use">Conferir</button></div>
 </dialog>
 
 <dialog id="rec" aria-labelledby="rc-title">

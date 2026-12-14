@@ -14,7 +14,7 @@ const LENGTHS: [string, string, string][] = [
 
 export interface SongEditor {
   readonly isOpen: boolean;
-  /** Sem canção: escreve uma nova. */
+  /** Sem canção: escreve uma nova. Sem `id`: nova, já preenchida. */
   open(song?: MySong): void;
   /** Quadro do microfone: vale só enquanto a pessoa canta. */
   hear(f: number, level: number): void;
@@ -35,6 +35,7 @@ export function createSongEditor(h: {
   const text = $<HTMLTextAreaElement>('e-text');
   const player = new SongPlayer();
   let id = '';
+  let about: string | undefined;
   let length = '';
   let before = '';
   /** Botão que espera um segundo toque para apagar ou descartar. */
@@ -214,7 +215,7 @@ export function createSongEditor(h: {
     const p = parsed();
     if (p.error) return say(p.error, true);
     player.stop();
-    const ok = h.save({ id: id || 'u' + Date.now().toString(36), title: name, meter: Number(meter.value), text: text.value.trim(), ...(humKey && { hum: humKey }) });
+    const ok = h.save({ id: id || 'u' + Date.now().toString(36), title: name, meter: Number(meter.value), text: text.value.trim(), ...(about && { about }), ...(humKey && { hum: humKey }) });
     if (!ok) return say('O aparelho não deixou salvar. Libere espaço, ou copie o texto antes de sair.', true);
     close();
   };
@@ -244,15 +245,16 @@ export function createSongEditor(h: {
     },
     open(song) {
       id = song?.id ?? '';
+      about = song?.about;
       title.value = song?.title ?? '';
       meter.value = String(song?.meter ?? 4);
       text.value = song?.text ?? '';
       text.selectionStart = text.selectionEnd = text.value.length;
-      $('e-title').textContent = song ? 'Editar canção' : 'Nova canção';
-      $('e-del').classList.toggle('hide', !song);
+      $('e-title').textContent = id ? 'Editar canção' : song ? 'Confira e salve' : 'Nova canção';
+      $('e-del').classList.toggle('hide', !id);
       setLength('');
       humKey = song?.hum;
-      before = state();
+      before = song && !id ? '' : state(); // importada: sair sem salvar pede confirmação
       changed();
       box.showModal();
       $('e-scroll').scrollTop = 0;
