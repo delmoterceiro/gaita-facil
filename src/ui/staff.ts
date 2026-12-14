@@ -34,6 +34,8 @@ export interface Staff {
   scroll(beats: number): void;
   /** Resultado da nota que passou ("No tempo"): no erro, o furo que soou no lugar ou uma palavra curta. Sem argumentos, limpa tudo. */
   mark(i?: number, ok?: boolean, heard?: number | null, word?: string): void;
+  /** Enche a faixa da nota nos trechos (0 a 1) em que ela soou certa. */
+  fill(i: number, parts: readonly (readonly [number, number])[]): void;
   /** Som ouvido pelo microfone; null = silêncio. */
   heard(midi: number | null, right: boolean): void;
 }
@@ -83,6 +85,8 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
 
   let notes: PlacedNote[] = [];
   let key = '';
+  /** Nada para tocar (só ouvir a batida): a palavra "pausa" só atrapalharia. */
+  let silent = false;
   let anchor = 120;
   let pos = 0;
 
@@ -109,7 +113,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
   function draw(n: PlacedNote, i: number): string {
     const barline = n.barStart ? `<g class="ln"><path d="M${n.x - 20} ${y(8)}V${y(0)}"/></g>` : '';
     if (n.written) return barline + drawWritten(n, i);
-    if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">pausa</text><text class="mk" x="${n.x}" y="${y(4) - 12}"></text></g>`;
+    if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">${silent ? '' : 'pausa'}</text><text class="mk" x="${n.x}" y="${y(4) - 12}"></text></g>`;
     if (n.chord) return barline + drawChord(n, n.chord, i);
     const midi = HOLE_TO_MIDI[n.hole];
     const step = n.secret ? MIDDLE : staffStep(midi);
@@ -119,7 +123,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
     return (
       barline + ledgers(step, n.x) +
       `<g class="n ${n.secret ? 'secret' : n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">` +
-      `<rect class="len" x="${n.x}" y="${v - 4}" width="${n.w - 10}" height="8" rx="4"/>` +
+      `<rect class="len" x="${n.x}" y="${v - 4}" width="${n.w - 10}" height="8" rx="4"/><g class="fills"></g>` +
       `<circle class="ring" cx="${n.x}" cy="${v}" r="20"/><g class="own"><circle cx="${n.x}" cy="${v}" r="15"/>` +
       `<text x="${n.x}" y="${v + 5}">${n.secret ? '?' : n.hole}</text></g>` +
       (word && `<rect class="lab" x="${n.x - lw / 2}" y="${v + 21}" width="${lw}" height="19" rx="4"/>` +
@@ -189,6 +193,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       if (k === key) return;
       key = k;
       notes = placeNotes(bars);
+      silent = notes.every((n) => !n.hole);
       const steps = notes.filter((n) => n.hole).map((n) => staffStep(HOLE_TO_MIDI[n.hole]));
       const hi = Math.max(normal.top, ...steps);
       const lo = Math.min(normal.low, ...steps);
@@ -224,10 +229,19 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
         const mk = g.querySelector('.mk');
         if (mk) mk.textContent = ok === undefined ? '' : ok ? '✓' : '✗';
         g.querySelectorAll('.was,.why').forEach((x) => x.remove());
+        if (i === undefined) g.querySelector('.fills')?.replaceChildren();
         g.classList.toggle('swap', ok === false && heard !== null);
         const n = notes[Number(g.dataset.i)];
         if (ok === false) g.insertAdjacentHTML('beforeend', heard !== null ? drawHeard(n, heard) : drawWord(n, word));
       });
+    },
+    fill(i, parts) {
+      const g = track.querySelector(`.n[data-i="${i}"] .fills`);
+      const n = notes[i];
+      if (!g || !n) return;
+      const v = y(staffStep(HOLE_TO_MIDI[n.hole])) - 4;
+      const end = n.w - 10;
+      g.innerHTML = parts.map(([a, b]) => `<rect x="${n.x + Math.min(end, a * n.w)}" y="${v}" width="${Math.max(0, Math.min(end, b * n.w) - Math.min(end, a * n.w))}" height="8" rx="2"/>`).join('');
     },
     heard(midi, right) {
       ear.classList.toggle('on', midi !== null && !right);

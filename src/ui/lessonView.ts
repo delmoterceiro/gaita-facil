@@ -15,7 +15,8 @@ import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/l
 import { recordLesson, saveProgress, trySave, type Progress } from '../storage';
 import { playTone } from '../audio/tone';
 import { SongPlayer } from '../audio/songPlayer';
-import { LEVELS, REASON_WORD, TimingJudge, summarize, type Reason } from '../lessons/timing';
+import { LEVELS, REASON_TIP, REASON_WORD, TimingJudge, mainReason, summarize, type Reason } from '../lessons/timing';
+import { STEP_HITS, STEP_PASS, StepFlow } from '../lessons/stepFlow';
 import { midiToFreq } from '../detection/pitch';
 import { amplitudeNear } from '../detection/spectrum';
 import { ExamplePlayer } from '../audio/examplePlayer';
@@ -33,6 +34,8 @@ import { difficulty } from '../lessons/finder';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
+/** Entre um passo e outro das aulas guiadas. */
+const STEP_SECONDS = 5;
 /** Entre uma tentativa e outra. */
 const REPLAY_SECONDS = 3;
 const INTRO: Record<CourseItem['kind'], string> = {
@@ -125,6 +128,10 @@ export function createLessonView(
   let stepDone = false;
   /** Passo tocado para valer: "" = passou; senão, o que dizer no lugar do elogio. */
   let stepFail = '';
+  /** Acertos e erros do passo atual. */
+  let flow = new StepFlow();
+  /** A contagem em andamento é a do passo seguinte ou da repetição. */
+  let autoStep = false;
   /** Mensagem que fica até o aluno parar e voltar a tocar. */
   let sticky = false;
   let quiet = false;
@@ -136,6 +143,14 @@ export function createLessonView(
     hints.reset();
   }
 
+  function toStep(i: number): void {
+    stepIdx = i;
+    stepDone = false;
+    stepFail = '';
+    flow = new StepFlow();
+  }
+  /** Passo de tocar: o microfone confere. Passo de ouvir: só toca. */
+  const toPlay = (s: PracticeStep): boolean => !s.melody && s.bars.flat().some((n) => n.hole);
   const practice = (): PracticeStep[] | undefined => (item.kind === 'theory' ? item.theory.practice : undefined);
   const intro = (): string => {
     const steps = practice();
@@ -246,9 +261,7 @@ export function createLessonView(
     player.stop();
     idx = i;
     item = course[i];
-    stepIdx = 0;
-    stepDone = false;
-    stepFail = '';
+    toStep(0);
     goCue = false;
     // lição já concluída: refazer pede novos acertos, mas a conclusão fica
     redo = counted() && isDone(progress, item.id, need(item)) ? 0 : null;
@@ -282,6 +295,7 @@ export function createLessonView(
   function stopCountdown(): void {
     clearInterval(countdown);
     countdown = 0;
+    autoStep = false;
     if (rewind) showCount(0);
     rewind = false;
     $('lrepeat').classList.add('hide');
@@ -422,7 +436,9 @@ export function createLessonView(
       $('lplace').querySelector('span')!.textContent = `Você parou em: ${m.title}, ${m.items.find((c) => c.id === at!.id)!.label.replace(' · ', '. ')}`;
     }
     behind.show(music || countdown || returnTo ? [] : skippedAt(progress, 'gai', STOPS), STOPS.findIndex((x) => x.key === `${track}|${item.id}`), (i) => stopItem(i).item.label);
-    $('lhits').textContent = counted() ? `Acertos: ${hits()} de ${need(item)}` : '';
+    $('lhits').textContent = counted() ? `Acertos: ${hits()} de ${need(item)}` : steps && toPlay(steps[stepIdx]) ? `Acertos neste passo: ${Math.min(flow.hits, STEP_HITS)} de ${STEP_HITS}` : '';
+    $('tp-goal').classList.toggle('hide', !steps);
+    $('tp-goal').innerHTML = steps ? `<b>Objetivo:</b> ${escapeHtml(steps[stepIdx].goal)}` : '';
     $('ltop').classList.toggle('hide', !active);
     $('lstage').classList.toggle('hide', !active);
     $('songctl').classList.toggle('hide', !timed);
@@ -468,7 +484,7 @@ export function createLessonView(
     $('tempo').classList.toggle('hide', !timed);
     $('tp-skip').classList.toggle('hide', isLesson || !next());
     const listening = ear.playing || (playing && (melodyOn || !timed));
-    setLabel('tp-listen', listening ? 'Parar' : !steps ? 'Ouvir' : stepDone ? 'Repetir' : 'Começar', listening ? 'stop' : steps ? 'play' : 'ear');
+    setLabel('tp-listen', listening || autoStep ? 'Parar' : !steps ? 'Ouvir' : stepDone ? 'Repetir' : 'Começar', listening || autoStep ? 'stop' : steps ? 'play' : 'ear');
     const timing = playing && !melodyOn;
     setLabel('tempo', timing ? 'Parar' : 'No tempo', timing ? 'stop' : 'time');
     $('tp-learn').setAttribute('aria-pressed', String(isSong && !playing));
@@ -612,44 +628,103 @@ export function createLessonView(
   $('tp-listen').onclick = async () => {
     if (ear.playing) return ear.stop();
     if (session) return playEar();
+    if (autoStep) {
+      stopCountdown();
+      say(intro());
+      return render();
+    }
     if (player.playing && (melodyOn || item.kind === 'theory' || item.kind === 'drill')) return stopByTap();
     if (item.kind === 'song' || item.kind === 'rhythm') return playSong(true);
-    const steps = practice();
-    if (steps) {
-      const s = steps[stepIdx];
-      const at = stepIdx;
-      // passo de tocar: confere como no "No tempo"; passo de ouvir: só toca
-      const plays = !s.melody && s.bars.flat().some((n) => n.hole);
-      if (plays && !(await micFirst())) return;
-      stepDone = false;
-      stepFail = '';
-      judge = plays ? new TimingJudge(s.bars.flat(), 60, { strict: true, lag: progress.lag }) : null;
-      return run(s, 60, { melody: !!s.melody, click: true, countIn: s.countIn }, s.cue, (ended) => {
-        const result = plays ? reportTiming(ended) : undefined;
-        if (!ended || at !== stepIdx) return result;
-        stepDone = true;
-        if (!plays) setTimeout(() => $('tp-step').scrollIntoView({ block: 'nearest' }));
-        return result;
-      });
-    }
+    if (practice()) return playStep();
     if (item.kind === 'drill') return run(item, 60, { melody: true, click: false, countIn: false }, 'Ouça…');
     // exemplo da teoria: uma nota por batida
     const holes = item.seq.map((hole) => ({ hole, beats: 1 }));
     run({ bars: [holes] }, 60, { melody: true, click: false, countIn: false }, 'Ouça o exemplo…');
   };
   $('tp-learn').onclick = restart;
+  async function playStep(): Promise<void> {
+    const s = practice()![stepIdx];
+    const at = stepIdx;
+    const plays = toPlay(s);
+    if (plays && !(await micFirst())) return;
+    stepDone = false;
+    stepFail = '';
+    judge = plays ? new TimingJudge(s.bars.flat(), 60, { strict: true, lag: progress.lag }) : null;
+    run(s, 60, { melody: !!s.melody, click: true, countIn: s.countIn }, s.cue, (ended) => {
+      if (!plays) {
+        if (!ended || at !== stepIdx) return;
+        stepDone = true;
+        soon((n) => `Próximo passo em ${n}…`, nextStep);
+        return null;
+      }
+      const j = judge!;
+      const result = reportTiming(ended);
+      if (!ended || at !== stepIdx) return result;
+      stepDone = true;
+      return afterStep(j, result);
+    });
+  }
+
+  /** Contagem que leva à repetição ou ao passo seguinte; "Parar" cancela. */
+  function soon(text: (n: number) => string, then: () => void): void {
+    setTimeout(() => $('tp-step').scrollIntoView({ block: 'nearest' }));
+    countTo(text, STEP_SECONDS, then);
+    autoStep = true;
+  }
+
+  /** Passo tocado até o fim: repete, segue ou para. Devolve a mensagem, ou null se a contagem já avisa. */
+  function afterStep(j: TimingJudge, result: string | null | void): string | null | void {
+    const { right, total } = j.score();
+    const reason = mainReason(j.reasons);
+    const tip = reason ? ' ' + REASON_TIP[reason] : '';
+    const heard = j.marks.some((_, i) => j.sounded(i).length > 0 || j.heard[i] !== null);
+    const out = flow.finish(right, total, heard);
+    if (out === 'deaf') {
+      stepFail ||= 'Sem som';
+      return total ? 'Não ouvi a gaita. Veja se o microfone está ligado e toque mais perto.' : result;
+    }
+    if (out === 'tired') {
+      showReport();
+      return `Você acertou ${right} de ${total}. Descanse um minuto: repetir com cansaço fixa o erro. Depois, "Repetir" ou "Seguir mesmo assim".`;
+    }
+    if (out === 'next') {
+      if (stepIdx === practice()!.length - 1) finishStep();
+      else soon((n) => `Muito bem! ${right} de ${total}. Próximo passo em ${n}…`, nextStep);
+    } else if (out === 'again') soon((n) => `Boa! ${right} de ${total}. Acerto ${flow.hits} de ${STEP_HITS}. De novo em ${n}…`, replayStep);
+    else soon((n) => `${right} de ${total}.${tip} De novo em ${n}…`, replayStep);
+    return null;
+  }
+
+  /** Repete sozinho, menos se a pessoa saiu da lição, abriu uma janela ou desligou o microfone. */
+  function replayStep(): void {
+    if (!active) return;
+    if (!micLive() || document.hidden || document.querySelector('dialog[open]')) {
+      say('Toque em "Repetir" quando quiser continuar.', true);
+      return render();
+    }
+    window.scrollTo(0, 0);
+    void playStep();
+  }
+  function finishStep(): void {
+    finishItem(item.kind === 'theory' && item.theory.done ? item.theory.done : 'Muito bem!');
+  }
+  function nextStep(): void {
+    stopCountdown();
+    player.stop();
+    toStep(stepIdx + 1);
+    $('r-lic').textContent = '';
+    say(intro());
+    render();
+    if (active) window.scrollTo(0, 0);
+  }
   $('tp-step').onclick = () => {
     const steps = practice();
     if (!steps) return;
     // não acertou o último passo: segue sem marcar a aula como concluída
     if (stepIdx === steps.length - 1 && stepFail && next()) return open(idx + 1);
-    if (stepIdx === steps.length - 1) return finishItem(item.kind === 'theory' && item.theory.done ? item.theory.done : 'Muito bem!', THEORY_SECONDS);
-    stepIdx++;
-    stepDone = false;
-    stepFail = '';
-    $('r-lic').textContent = '';
-    say(intro());
-    render();
+    stopCountdown();
+    if (stepIdx === steps.length - 1) return finishStep();
+    nextStep();
   };
   let starting = false;
   /** Sem microfone não há o que conferir: liga antes da contagem. false = saiu da lição enquanto o celular pedia a permissão. */
@@ -737,15 +812,15 @@ export function createLessonView(
       `<b>${ended ? 'No tempo' : 'Até onde você tocou'}: acertou ${right} de ${total}.</b>` +
       `<div class="seq timed">${notesNow().map(chip).slice(0, ended ? undefined : j.marks.findLastIndex((m) => m !== null) + 1).join('')}</div>` +
       (j.heard.some((m) => m !== null) ? '<p>Em rosa, embaixo do furo certo: o que você tocou.</p>' : '') +
-      (all ? '' : `<p>O que aconteceu: ${summarize(j.reasons)}.</p>`);
+      (all ? '' : `<p>O que aconteceu: ${summarize(j.reasons)}.</p>`) +
+      (all || item.kind !== 'theory' ? '' : `<p>Para acertar: ${REASON_TIP[mainReason(j.reasons)!]}</p>`);
     if (!ended) {
       showReport();
       return `Você parou antes do fim: acertou ${right} de ${total}.`;
     }
     if (item.kind === 'theory') {
-      stepFail = right / total < RHYTHM_PASS ? 'Tente de novo' : '';
-      showReport();
-      return `Você acertou ${right} de ${total}.${stepFail ? ' O mais comum: ' + summarize(j.reasons).split(' · ')[0].split(':')[0] + '.' : ''}`;
+      stepFail = right / total < STEP_PASS ? 'Tente de novo' : '';
+      return; // a mensagem depende do que vem depois: `afterStep`
     }
     if (item.kind === 'rhythm') {
       if (right / total < RHYTHM_PASS) {
@@ -933,6 +1008,10 @@ export function createLessonView(
       const on = tab !== null;
       active = on;
       if (!on) {
+        if (autoStep) {
+          stopCountdown();
+          say(intro());
+        }
         player.stop();
         ear.stop();
       }
@@ -947,7 +1026,8 @@ export function createLessonView(
         return staff.heard(null, false);
       }
       if (player.playing) {
-        judge?.hear(beatsNow, f ? midi : null, cents, getTol(), dip);
+        const i = judge?.hear(beatsNow, f ? midi : null, cents, getTol(), dip) ?? null;
+        if (i !== null) staff.fill(i, judge!.sounded(i));
         staff.heard(null, false);
         return coach.resetSilence();
       }

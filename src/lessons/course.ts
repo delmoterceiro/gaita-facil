@@ -17,6 +17,8 @@ export interface Theory {
 }
 
 export interface PracticeStep {
+  /** Para que serve o passo: "Objetivo: …". */
+  goal: string;
   text: string;
   /** Mensagem enquanto o passo toca. */
   cue: string;
@@ -90,9 +92,9 @@ export const THEORY: Theory[] = [
   { id: 'tm', title: 'Como usar o metrônomo', seq: [], done: 'Agora você já sabe seguir o pulso!',
     text: 'O metrônomo marca batidas iguais: 1, 2, 3, 4, e de novo. Os quatro primeiros números são só para esperar. Comece a tocar no 1 seguinte.',
     practice: [
-      { text: 'Passo 1 de 3: só ouça e bata o pé a cada número.', cue: 'Bata o pé: 1, 2, 3, 4.', countIn: false, bars: [silentBar, silentBar] },
-      { text: 'Passo 2 de 3: espere a contagem e toque o 4 uma vez por batida.', cue: 'Toque! Uma vez por batida.', countIn: true, bars: [bar('4 4 4 4'), bar('4 4 4 4')] },
-      { text: 'Passo 3 de 3: espere a contagem e segure cada 4 por duas batidas.', cue: 'Toque! Segure por duas batidas.', countIn: true, bars: [bar('4:2 4:2'), bar('4:2 4:2')] },
+      { goal: 'sentir a batida. Não precisa tocar.', text: 'Passo 1 de 3: só ouça e bata o pé a cada número.', cue: 'Bata o pé: 1, 2, 3, 4.', countIn: false, bars: [silentBar, silentBar] },
+      { goal: 'começar cada nota na hora certa.', text: 'Passo 2 de 3: espere a contagem e toque o 4 uma vez por batida: "tá, tá, tá, tá".', cue: 'Toque! Uma vez por batida.', countIn: true, bars: [bar('4 4 4 4'), bar('4 4 4 4')] },
+      { goal: 'segurar até o fim: a duração conta.', text: 'Passo 3 de 3: toque "tááá, tááá". Sopre até a faixa atrás do 4 acabar: são duas batidas.', cue: 'Sopre até a faixa acabar: "tááá".', countIn: true, bars: [bar('4:2 4:2'), bar('4:2 4:2')] },
     ] },
   { id: 't4', title: 'Escala, oitava e salto', seq: ['4', '7', '4', '6'],
     text: 'O 4 e o 7 são Dó: um grave e um agudo, a uma oitava de distância. A melodia pode andar nota a nota ou saltar. Toque 4 e 7; depois, o salto do 4 ao 6.' },

@@ -69,6 +69,8 @@ export class TimingJudge {
   private strict: boolean;
   /** Momentos em que uma nota começou. */
   private attacks: { t: number; midi: number }[] = [];
+  /** Trechos de cada nota em que o som certo soou, de 0 a 1. */
+  private sung: [number, number][][];
   private prev: number | null = null;
   private dipped = false;
 
@@ -80,6 +82,7 @@ export class TimingJudge {
     this.marks = notes.map(() => null);
     this.reasons = notes.map(() => null);
     this.heard = notes.map(() => null);
+    this.sung = notes.map(() => []);
     let at = 0;
     this.slots = notes.map((n, i) => {
       // nota curta: sem folga nas pontas, um pequeno atraso já a engoliria
@@ -94,8 +97,8 @@ export class TimingJudge {
     });
   }
 
-  /** Quadro do microfone; `midi` null = silêncio. */
-  hear(beats: number, midi: number | null, cents: number, tol: number, dip = false): void {
+  /** Quadro do microfone; `midi` null = silêncio. Devolve a nota da vez, se foi ela que soou. */
+  hear(beats: number, midi: number | null, cents: number, tol: number, dip = false): number | null {
     const t = beats - this.lag;
     const dt = this.last === null ? 0 : t - this.last;
     this.last = t;
@@ -103,7 +106,7 @@ export class TimingJudge {
     if (midi !== null && !dip && (midi !== this.prev || this.dipped)) this.attacks.push({ t, midi });
     this.dipped = dip && midi !== null;
     this.prev = midi;
-    if (dt <= 0 || (dt * 60) / this.bpm > MAX_GAP) return;
+    if (dt <= 0 || (dt * 60) / this.bpm > MAX_GAP) return null;
     for (let i = this.settled; i < this.slots.length && this.slots[i].from <= t; i++) {
       const s = this.slots[i];
       if (t >= s.to) continue;
@@ -119,6 +122,24 @@ export class TimingJudge {
       s.right += dt;
       if (t <= s.at + this.slack) s.onTime = true;
     }
+    return midi !== null && Math.abs(cents) <= tol ? this.fill(t, dt, midi) : null;
+  }
+
+  /** Anota que a nota da vez soou certa entre `t - dt` e `t`. */
+  private fill(t: number, dt: number, midi: number): number | null {
+    const i = this.slots.findIndex((s) => t >= s.at && t < s.at + s.beats);
+    const s = this.slots[i];
+    if (!s || s.midi !== midi) return null;
+    const from = Math.max(0, (t - dt - s.at) / s.beats);
+    const to = (t - s.at) / s.beats;
+    const last = this.sung[i].at(-1);
+    if (last && from - last[1] < 0.02) last[1] = to;
+    else this.sung[i].push([from, to]);
+    return i;
+  }
+  /** Trechos da nota que soaram certos, de 0 (começo) a 1 (fim). */
+  sounded(i: number): readonly [number, number][] {
+    return this.sung[i];
   }
 
   /** Distância da entrada até a hora certa, em batidas; null = não houve entrada perto. */
@@ -180,6 +201,24 @@ export const REASON_TEXT: Record<Reason, string> = {
   wrong: 'outra nota', silent: 'sem som', short: 'soltou cedo', early: 'entrou cedo', late: 'entrou tarde',
   joined: 'emendou na anterior', noise: 'tocou na pausa',
 };
+
+/** Como corrigir. */
+export const REASON_TIP: Record<Reason, string> = {
+  wrong: 'Confira o furo e se é para soprar ou aspirar.',
+  silent: 'Faltou som em algumas notas. Acompanhe a linha e toque perto do microfone.',
+  short: 'Você soltou antes da hora. Use menos ar e segure até a faixa acabar.',
+  early: 'Você se adiantou. Espere a nota chegar à linha.',
+  late: 'Você entrou depois da batida. Prepare o ar antes de a nota chegar à linha.',
+  joined: 'Notas iguais ficaram emendadas. Separe com a língua: "tá, tá".',
+  noise: 'Você tocou na pausa. Solte o ar e continue contando.',
+};
+
+/** O erro que mais aparece; null = nenhum. */
+export function mainReason(reasons: (Reason | null)[]): Reason | null {
+  const n = new Map<Reason, number>();
+  for (const r of reasons) if (r) n.set(r, (n.get(r) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
 
 /** A palavra curta que cabe junto da nota. */
 export const REASON_WORD: Record<Reason, string> = {

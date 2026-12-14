@@ -46,6 +46,8 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .n.blow{--c:var(--blow)}
 .n.draw{--c:var(--draw)}
 .n .len{opacity:.35}
+.n.blow .fills{fill:var(--blow)}
+.n.draw .fills{fill:var(--draw)}
 .n .small{font-size:12px}
 .n.secret{--c:var(--mut)}
 .n .ring{fill:none;stroke:none}
@@ -66,6 +68,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .judging .n.past.past.hit{--c:var(--ok)}
 .judging .n.past.past.bad{--c:var(--bg)}
 .judging .n.written.past.past.bad{--c:var(--warn)}
+.playing .n.past.bad .len{fill:var(--mut)}
 .n .own{transform-box:fill-box;transform-origin:center}
 .playing .n.swap .own{transform:translateX(-10px) scale(.75);opacity:.8}
 .n .was circle{fill:#fff!important;stroke:var(--heard)!important;stroke-width:3!important;stroke-dasharray:none!important}
@@ -95,6 +98,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .inst[data-air=blow]{color:var(--blow)}
 .inst[data-air=draw]{color:var(--draw)}
 .inst[data-air=ok]{color:var(--ok)}
+#tp-goal{max-width:520px;margin:2px auto;font-size:15px}
 /* altura mínima de duas linhas: a gaita não pula quando o aviso muda */
 .lstat{margin:2px auto 0;max-width:520px;min-height:3em;font-size:15px;font-weight:600}
 .pulse{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);font:800 22px Outfit,sans-serif}

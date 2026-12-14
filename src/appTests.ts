@@ -59,6 +59,8 @@ export const TEST_GROUPS: { title: string; tests: AppTest[] }[] = [
     T('G41', 'Músicas, "Buscar música": procure "brasileira" e depois marque "Só com furos que já sei".', 'A lista faz sentido para o que você já estudou.'),
     T('G42', 'Compare três músicas de dificuldade 1, 3 e 5.', 'A ordem bate com o que você sente ao tocar.'),
     T('G43', 'Músicas, "Importar ABC": cole uma música que você conhece, toque em "Conferir" e em "Ouvir".', 'A melodia soa certa, e ela aparece em "Minhas canções".'),
+    T('G44', 'Aula do metrônomo inteira, sem tocar na tela durante um passo.', 'Repete e avança sozinha: 2 acertos passam o passo, e 3 erros seguidos param.'),
+    T('G45', 'No passo 3 do metrônomo, segure uma nota até o fim e solte outra no meio.', 'A faixa enche junto com o seu sopro e para onde você soltou.'),
     T('G40', 'Teoria: 2.6, 4.6, 4.7 e, em Só gaita, segunda posição.', 'Dá para entender, e os exemplos ajudam.'),
   ] },
   { title: 'Violão', tests: [
