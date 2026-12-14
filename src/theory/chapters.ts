@@ -29,7 +29,7 @@ export type Exercise =
   | { kind: 'volume'; task: string; hole: string }
   /** A mesma nota, curta e depois longa. */
   | { kind: 'duration'; task: string; hole: string }
-  /** Guiado pelo pulso, sem conferência. */
+  /** Guiado pelo pulso; as notas são conferidas no tempo. */
   | { kind: 'pulse'; task: string; bars: SongNote[][] }
   /** Comparação de ouvido, sem conferência. */
   | { kind: 'ear'; task: string };

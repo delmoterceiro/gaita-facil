@@ -7,7 +7,7 @@ import {
   VOICE, SING_HOLD_MS, matchSingingRecording, newSingState, singFrame, singTarget, type VoiceType,
 } from '../singing/singing';
 import { DipDetector, rms } from '../detection/dip';
-import { loadProgress, needsGuide, saveProgress } from '../storage';
+import { loadProgress, needsGuide, onSaveFailed, saveProgress } from '../storage';
 import { getAudioContext } from '../audio/context';
 import { Mic, MIC_MESSAGES, type MicError } from '../audio/mic';
 import { playTone } from '../audio/tone';
@@ -44,6 +44,7 @@ export function startApp(): void {
   const progress = loadProgress();
   const firstUse = needsGuide(progress);
   const mic = new Mic();
+  onSaveFailed((failed) => $('nosave').classList.toggle('hide', !failed));
   const smoother = new MedianSmoother(5, 3);
   const steady = new SteadyNote();
   const dips = new DipDetector();
@@ -65,7 +66,7 @@ export function startApp(): void {
     setMode('teo');
     theory.openFrom(id, () => setMode('lic'));
   }, () => mic.live, (t) => setMode(t), startMic);
-  const theory = createTheoryView(progress, () => tol, (t) => (mute = t));
+  const theory = createTheoryView(progress, () => tol, (t) => (mute = t), () => mic.live, startMic);
 
   const stage = createSongStage(progress, () => {
     guitar.refresh();
@@ -95,7 +96,7 @@ export function startApp(): void {
   });
 
   // ----- tela acesa durante o treino -----
-  const awake = setupAwake(() => mic.live, () => lesson.busy || theory.busy || guitar.busy);
+  const awake = setupAwake(() => mic.live, () => lesson.busy || theory.busy || guitar.busy || stage.playing || sheets.rolling || recorder.playing);
 
   // ----- primeiros passos -----
   const guide = createGuide({
@@ -298,7 +299,7 @@ export function startApp(): void {
     raf = requestAnimationFrame(loop);
     const dt = last ? Math.min(ts - last, 100) : 16; // limita saltos ao voltar de segundo plano
     last = ts;
-    const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.busy);
+    const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.hearing);
     const b = mic.read();
     const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX, progress.inst === 'violao' ? GUITAR_FLOOR : undefined));
     if (f) awake.touch();
@@ -349,8 +350,13 @@ export function startApp(): void {
 
   $('mic').onclick = () => (mic.live ? stopMic() : void startMic());
 
+  /** Ligando: um segundo toque espera o primeiro, em vez de abrir outro microfone. */
+  let opening: Promise<string> | null = null;
   /** Devolve o que deu errado; vazio = ligado. */
-  async function startMic(): Promise<string> {
+  function startMic(): Promise<string> {
+    return (opening ??= openMic().finally(() => (opening = null)));
+  }
+  async function openMic(): Promise<string> {
     if (mic.live) return '';
     try {
       await mic.start();

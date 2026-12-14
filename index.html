@@ -44,6 +44,7 @@
     <button role="tab" id="t-teo" data-m="teo" aria-selected="false">Teoria</button>
     <button role="tab" id="t-can" data-m="can" aria-selected="false">Canto</button>
   </nav>
+  <p id="nosave" class="hide" role="alert">Falta espaço no aparelho: seu progresso não está sendo salvo. Libere espaço e continue; o app tenta de novo a cada acerto.</p>
 </header>
 <div class="wrap hide" id="syncbar"><button><span></span><b></b></button></div>
 
@@ -120,7 +121,7 @@
   <div class="tinst" id="teo-inst"></div>
   <div class="ctl" id="teo-ex"></div>
   <h3 id="teo-kind"></h3>
-  <div class="seq" id="teo-seq"></div>
+  <div class="seq timed" id="teo-seq"></div>
   <p class="teomsg" id="teo-msg" aria-live="polite"></p>
   <div class="ctl"><button class="main hide" id="teo-go">Começar</button><button class="hide" id="teo-back">Voltar à lição</button></div>
 </section>
@@ -142,7 +143,7 @@
     <div class="row" id="draw"></div>
   </div>
   <div class="legend"><span>Cima: sopre</span><span>Baixo: aspire (–)</span></div>
-  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button><button class="hide" id="lreturn">Voltar à música</button></div>
+  <div class="ctl lact" id="lact"><button class="main hide" id="tp-step">Próximo passo</button><button class="main hide" id="lnextmod">Próximo módulo</button><button class="hide" id="lrepeat">Repetir</button><button class="hide" id="lback">Voltar à lição</button><button class="hide" id="lreturn">Voltar à música</button></div>
   <p class="msg" id="msg"></p>
 </section>
 

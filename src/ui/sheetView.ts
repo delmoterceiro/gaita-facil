@@ -6,7 +6,7 @@ import { COURSE_SONGS } from '../guitar/courseSongs';
 import { GROUPS, beatTag, groupOf } from '../guitar/sheetGroups';
 import { GRADES, missing, readChord, songInfo, type SongInfo } from '../guitar/songChords';
 import { isDone } from '../lessons/place';
-import { saveProgress, type Progress } from '../storage';
+import { saveProgress, trySave, type Progress } from '../storage';
 import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { chordDiagram } from './guitarArt';
 import { songButton } from './songStage';
@@ -24,6 +24,8 @@ export interface SheetView {
   show(on: boolean): void;
   refresh(): void;
   readonly isOpen: boolean;
+  /** Cifra andando: a tela não pode apagar. */
+  readonly rolling: boolean;
 }
 
 export function createSheetView(progress: Progress, openSong: (id: string) => void): SheetView {
@@ -36,7 +38,6 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
   /** Botão que espera um segundo toque. */
   let armed = '';
   let raf = 0;
-  let lock: WakeLockSentinel | null = null;
 
   const say = (t: string, err = false): void => {
     $('s-msg').textContent = t;
@@ -144,7 +145,7 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
     if (!list) return tell(`"${file.name}" não é a lista. Procure o arquivo "Estudo Musical - minhas cifras".`);
     const old = progress.sheets?.slice();
     const n = addSheets(progress, list);
-    if (!saveProgress(progress)) {
+    if (!trySave(progress)) {
       progress.sheets = old;
       return tell('O aparelho não deixou salvar. Libere espaço e tente de novo.');
     }
@@ -196,7 +197,7 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
     const s: Sheet = { speed: SPEEDS.start, ...cur, id: cur?.id ?? 'c' + Date.now().toString(36), title: name, text: body };
     const old = progress.sheets?.slice();
     putSheet(progress, s);
-    if (!saveProgress(progress)) {
+    if (!trySave(progress)) {
       progress.sheets = old;
       return say('O aparelho não deixou salvar. Libere espaço e tente de novo.', true);
     }
@@ -269,18 +270,11 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
   function stop(): void {
     cancelAnimationFrame(raf);
     raf = 0;
-    void lock?.release().catch(() => {});
-    lock = null;
     setLabel('s-roll', 'Rolar', 'play');
   }
   function roll(): void {
     if (page.scrollTop >= page.scrollHeight - page.clientHeight - 2) page.scrollTop = 0; // já estava no fim: recomeça
     setLabel('s-roll', 'Parar', 'stop');
-    // a tela não apaga enquanto a cifra anda
-    navigator.wakeLock?.request('screen').then((l) => {
-      if (raf) lock = l;
-      else void l.release();
-    }, () => {});
     let last = 0;
     let at = page.scrollTop;
     const step = (ts: number): void => {
@@ -314,6 +308,9 @@ export function createSheetView(progress: Progress, openSong: (id: string) => vo
   return {
     get isOpen() {
       return box.open;
+    },
+    get rolling() {
+      return raf !== 0;
     },
     refresh: renderCourse,
     show(on) {

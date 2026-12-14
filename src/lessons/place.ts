@@ -29,3 +29,9 @@ export function skippedAt(p: Progress, course: Course, list: Stop[]): number[] {
   const at = resumeAt(p, course, list) ?? 0;
   return list.flatMap((s, i) => (i < at && !s.optional && !isDone(p, s.id, s.need) ? [i] : []));
 }
+
+/** Lições de `list` ainda por concluir (leitura não conta). */
+export const missingIn = (p: Progress, list: Stop[]): Stop[] => list.filter((s) => !s.optional && !isDone(p, s.id, s.need));
+
+/** "Faltam 2 lições" / "Falta 1 lição". */
+export const missingText = (n: number): string => (n === 1 ? 'Falta 1 lição' : `Faltam ${n} lições`);

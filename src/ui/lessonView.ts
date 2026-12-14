@@ -4,7 +4,7 @@ import type { DetectedNote } from '../detection/analyze';
 import { Coach, type HelpLog } from '../lessons/coach';
 import { collapseRepeats, type CourseItem, type PracticeStep, type Song, type SongNote } from '../lessons/course';
 import { MODULES } from '../lessons/modules';
-import { isDone, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
+import { isDone, missingIn, missingText, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
 import { addRun, advise, type Advice } from '../lessons/advice';
 import type { SkillSession } from '../lessons/skills';
 import { mySongs, putSong, removeSong } from '../lessons/mySongs';
@@ -12,7 +12,7 @@ import { addTabs, readTabs, tabSongs } from '../lessons/tabs';
 import { TRAINING_SONGS, buildTraining, hitsToPass as need, songDone, stageOf } from '../lessons/training';
 import { diagnose, hintText, HintFilter } from '../lessons/feedback';
 import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/lessons';
-import { recordLesson, saveProgress, type Progress } from '../storage';
+import { recordLesson, saveProgress, trySave, type Progress } from '../storage';
 import { playTone } from '../audio/tone';
 import { SongPlayer } from '../audio/songPlayer';
 import { LEVELS, REASON_WORD, TimingJudge, summarize, type Reason } from '../lessons/timing';
@@ -280,6 +280,7 @@ export function createLessonView(
     if (rewind) showCount(0);
     rewind = false;
     $('lrepeat').classList.add('hide');
+    $('lnextmod').classList.add('hide');
   }
 
   function countTo(text: (n: number) => string, seconds: number, then: () => void): void {
@@ -316,14 +317,20 @@ export function createLessonView(
     if (n) $('pulse').textContent = String(n);
   }
 
+  const nextModule = (): (typeof MODULES)[number] | undefined => MODULES[MODULES.findIndex((m) => m.id === track) + 1];
   function finishItem(text: string, seconds = NEXT_SECONDS): void {
     const n = next();
     if (item.kind === 'theory') hit(true);
     if (item.kind !== 'theory') $('lrepeat').classList.remove('hide');
     if (!n) {
-      const more = MODULES[MODULES.findIndex((m) => m.id === track) + 1];
-      const end = !isModule(track) ? ' Agora experimente "No tempo".'
-        : more ? ` Módulo concluído! O próximo é "${more.title}": escolha em Módulo.` : ' Você completou todo o curso. Parabéns!';
+      if (!isModule(track)) return say(text + ' Agora experimente "No tempo".', true);
+      const more = nextModule();
+      $('lnextmod').classList.toggle('hide', !more);
+      const here = missingIn(progress, STOPS.filter((s) => s.key.startsWith(track + '|'))).length;
+      const all = missingIn(progress, STOPS).length;
+      const end = here ? ` Fim do módulo. ${missingText(here)} sem ✓ na lista Lição.`
+        : more ? ` Módulo concluído! O próximo é "${more.title}".`
+        : all ? ` Módulo concluído! ${missingText(all)} em outros módulos para completar o curso.` : ' Você completou todo o curso. Parabéns!';
       return say(text + end, true);
     }
     remember(n.id); // se fechar agora, o app abre no próximo
@@ -487,7 +494,7 @@ export function createLessonView(
     save(s) {
       const old = JSON.stringify(progress);
       putSong(progress, s);
-      if (!saveProgress(progress)) {
+      if (!trySave(progress)) {
         Object.assign(progress, JSON.parse(old));
         if (!JSON.parse(old).songs) delete progress.songs;
         return false;
@@ -521,7 +528,7 @@ export function createLessonView(
     if (!list?.length) return say(`"${file.name}" não é o arquivo certo. Procure "Estudo Musical - minhas músicas de gaita".`, true);
     const old = progress.tabs;
     const n = addTabs(progress, list);
-    if (!saveProgress(progress)) {
+    if (!trySave(progress)) {
       progress.tabs = old;
       return say('O aparelho não deixou salvar. Libere espaço e tente de novo.', true);
     }
@@ -552,6 +559,12 @@ export function createLessonView(
   $('ltheory').onclick = () => openTheory(LESSON_NOTES[item.id].chapter);
   $('lreset').onclick = restart;
   $('lback').onclick = restart;
+  $('lnextmod').onclick = () => {
+    const m = nextModule();
+    if (!m) return;
+    openTrack(m.id);
+    window.scrollTo(0, 0);
+  };
   $('lrepeat').onclick = () => {
     if (counted()) redo = 0;
     remember(item.id);

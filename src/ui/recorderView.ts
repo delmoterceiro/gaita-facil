@@ -13,6 +13,8 @@ const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp
 
 export interface RecorderView {
   readonly isOpen: boolean;
+  /** Tocando uma gravação: a tela não pode apagar. */
+  readonly playing: boolean;
   tick(midi: number | null, dt: number): void;
   /** O sistema cortou o microfone. */
   micOff(): void;
@@ -344,6 +346,9 @@ export function createRecorderView(d: Deps): RecorderView {
   return {
     get isOpen() {
       return box.open;
+    },
+    get playing() {
+      return playing !== 0;
     },
     tick(midi, dt) {
       if (screen !== 'rec') return;

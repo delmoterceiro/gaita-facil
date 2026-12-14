@@ -70,15 +70,29 @@ export const onSaved = (f: () => void): void => {
   saved = f;
 };
 
-/** false: armazenamento cheio ou bloqueado. */
-export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
+let warn: ((failed: boolean) => void) | undefined;
+/** Avisa quando o aparelho não guarda o progresso, e quando volta a guardar. */
+export const onSaveFailed = (f: (failed: boolean) => void): void => {
+  warn = f;
+};
+
+/** Para quem desfaz a mudança e dá o próprio aviso. false: armazenamento cheio ou bloqueado. */
+export function trySave(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
   try {
     storage?.setItem(KEY, JSON.stringify(p));
-    saved?.();
-    return !!storage;
   } catch {
     return false;
   }
+  if (storage) warn?.(false);
+  saved?.();
+  return !!storage;
+}
+
+/** Guarda o progresso; se não couber, o aviso aparece no alto da tela. */
+export function saveProgress(p: Progress, storage: Storage | undefined = globalThis.localStorage): boolean {
+  const ok = trySave(p, storage);
+  if (!ok) warn?.(true);
+  return ok;
 }
 
 /** Registra uma lição concluída. Retorna o recorde anterior (se havia). */

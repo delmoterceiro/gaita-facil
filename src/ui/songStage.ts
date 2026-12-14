@@ -27,6 +27,8 @@ export const songButton = (s: CourseSong, p: Progress): string =>
 export interface SongStage {
   open(id: string): void;
   readonly isOpen: boolean;
+  /** Música andando: a tela não pode apagar. */
+  readonly playing: boolean;
 }
 
 export function createSongStage(progress: Progress, changed: () => void): SongStage {
@@ -39,7 +41,6 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
   let feed = 0;
   let playing = false;
   let asking = false;
-  let lock: WakeLockSentinel | null = null;
 
   function open(id: string): void {
     song = COURSE_SONGS.find((s) => s.id === id)!;
@@ -93,8 +94,6 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
     clearInterval(feed);
     silence(nodes);
     playing = false;
-    void lock?.release().catch(() => {});
-    lock = null;
   }
 
   function play(): void {
@@ -104,10 +103,6 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
     say('');
     still();
     page.scrollTop = 0;
-    navigator.wakeLock?.request('screen').then((l) => {
-      if (playing) lock = l;
-      else void l.release();
-    }, () => {});
     const ac = getAudioContext();
     const b = BEATS[song.beat];
     const spb = 60 / Number($<HTMLSelectElement>('g-bpm').value);
@@ -217,6 +212,9 @@ export function createSongStage(progress: Progress, changed: () => void): SongSt
     open,
     get isOpen() {
       return box.open;
+    },
+    get playing() {
+      return playing;
     },
   };
 }

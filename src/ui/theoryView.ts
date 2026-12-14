@@ -7,11 +7,17 @@ import { HintFilter, diagnose, hintText } from '../lessons/feedback';
 import { lessonFrame, lessonSilence, lessonTarget, newSequence } from '../lessons/lessons';
 import { ExamplePlayer } from '../audio/examplePlayer';
 import { SongPlayer } from '../audio/songPlayer';
+import { REASON_WORD, TimingJudge, summarize } from '../lessons/timing';
+import type { SongNote } from '../lessons/course';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml } from './dom';
 import { noteChip } from './chips';
 import { GUITAR_PARTS, chordDiagram, guitarParts } from './guitarArt';
 import { highlightHarp } from './harp';
+import { holeLabel } from './staff';
+
+/** Parte das notas que precisa sair certa para o elogio, como nos exercícios de ritmo. */
+const PULSE_PASS = 0.8;
 
 export interface TheoryView {
   show(on: boolean): void;
@@ -21,11 +27,13 @@ export interface TheoryView {
   openFrom(id: string, back: () => void): void;
   tick(b: Float32Array, sr: number, f: number, midi: number, cents: number, dt: number, dip: boolean, level: number): void;
   target(): number | null;
-  /** Há som saindo do app: não escutar. */
+  /** Exemplo ou pulso em andamento. */
   readonly busy: boolean;
+  /** Há som saindo do app: não escutar. */
+  readonly hearing: boolean;
 }
 
-export function createTheoryView(progress: Progress, getTol: () => number, muteUntil: (t: number) => void): TheoryView {
+export function createTheoryView(progress: Progress, getTol: () => number, muteUntil: (t: number) => void, micLive: () => boolean, startMic: () => Promise<string>): TheoryView {
   const examples = new ExamplePlayer();
   const pulse = new SongPlayer();
   const hints = new HintFilter();
@@ -38,6 +46,12 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   let first: PlayedNote | null = null;
   let finished = false;
   let playingNote = -1;
+  /** Confere o pulso; fica depois do fim para mostrar as marcas. */
+  let judge: TimingJudge | null = null;
+  let beatsNow = 0;
+  /** Alguma nota soou: só pausas certas não contam como tocar. */
+  let heardAny = false;
+  let starting = false;
   let part = GUITAR_PARTS[0].id;
   let back: (() => void) | null = null;
 
@@ -60,6 +74,7 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
     meter = new NoteMeter();
     first = null;
     finished = false;
+    judge = null;
     hints.reset();
     say(e?.task ?? '');
     render();
@@ -89,6 +104,26 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
     $('teo-partbtns').innerHTML = GUITAR_PARTS.map((x) => `<button data-part="${x.id}" aria-pressed="${x.id === part}">${x.name}</button>`).join('');
   }
 
+  /** Nota do pulso: a da vez, ou o que o app ouviu nela. */
+  function pulseChip(n: SongNote, i: number): string {
+    if (i === playingNote) return noteChip(n, 'cur');
+    const mark = judge?.marks[i] ?? null;
+    if (mark !== false) return noteChip(n, mark ? 'ok' : '');
+    const midi = judge!.heard[i];
+    const why = judge!.reasons[i];
+    return noteChip(n, 'miss', midi !== null && midi !== HOLE_TO_MIDI[n.hole] ? holeLabel(midi) : why ? REASON_WORD[why] : '');
+  }
+
+  /** O que dizer no fim: só elogia o que foi ouvido e saiu certo. */
+  function pulseResult(j: TimingJudge): string {
+    j.settle(Infinity);
+    const { right, total } = j.score();
+    if (!micLive() && !total) return 'Sem resultado: ligue o microfone para o app conferir.';
+    if (!total || !heardAny) return 'Não ouvi a gaita. Toque mais perto e tente de novo.';
+    const most = right < total ? ` O mais comum: ${summarize(j.reasons).split(' · ')[0].split(':')[0]}.` : '';
+    return right / total < PULSE_PASS ? `Você acertou ${right} de ${total}.${most} Tente de novo.` : `Muito bem! Você acertou ${right} de ${total}.${most}`;
+  }
+
   function render(): void {
     const e = exercise();
     const i = list.indexOf(ch);
@@ -100,11 +135,11 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       .join('');
     renderArt();
     $('teo-ex').innerHTML = ch.examples.map((x, k) => `<button data-ex="${k}">▶ ${escapeHtml(x.label)}</button>`).join('');
-    $('teo-kind').textContent = e ? 'Experimente na gaita (opcional)' + (e.kind === 'ear' ? ': sem conferência' : e.kind === 'pulse' ? ': siga o pulso' : '') : '';
+    $('teo-kind').textContent = e ? 'Experimente na gaita (opcional)' + (e.kind === 'ear' ? ': sem conferência' : e.kind === 'pulse' ? ': no tempo' : '') : '';
     let k = 0;
     $('teo-seq').innerHTML =
       e?.kind === 'pulse'
-        ? e.bars.map((b) => `<span class="tabbar">${b.map((n) => noteChip(n, k++ === playingNote ? 'cur' : '')).join('')}</span>`).join('')
+        ? e.bars.map((b) => `<span class="tabbar">${b.map((n) => pulseChip(n, k++)).join('')}</span>`).join('')
         : state.seq.map((hole, s) => noteChip({ hole, beats: 1 }, finished || s < state.step ? 'ok' : s === state.step ? 'cur' : '')).join('');
     $('teo-go').classList.toggle('hide', !e || e.kind === 'ear' || (e.kind !== 'pulse' && !finished));
     $('teo-go').textContent = e?.kind === 'pulse' ? (pulse.playing ? 'Parar' : 'Começar') : 'Repetir';
@@ -143,20 +178,33 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       },
     );
   };
-  $('teo-go').onclick = () => {
+  $('teo-go').onclick = async () => {
     const e = exercise();
     if (e?.kind !== 'pulse') return reset();
     if (pulse.playing) return pulse.stop();
+    if (starting) return;
     examples.stop();
+    // sem microfone não há o que conferir: liga antes da contagem
+    if (!micLive()) {
+      starting = true;
+      await startMic();
+      starting = false;
+      if (!active || exercise() !== e) return; // saiu enquanto o aparelho pedia a permissão
+      examples.stop();
+    }
     const notes = e.bars.flat();
+    heardAny = false;
+    const j = (judge = new TimingJudge(notes, 60, { strict: true, lag: progress.lag }));
     pulse.play(
       { bars: e.bars },
       60,
       { melody: false, click: true, countIn: true },
-      (p) => {
+      (p, beats) => {
+        beatsNow = beats;
+        const passed = j.settle(beats).length > 0;
         say(p.counting ? `Espere… ${p.beat}` : `Toque! ${p.beat}`);
         const at = p.counting ? -1 : p.note;
-        if (at === playingNote) return;
+        if (at === playingNote && !passed) return;
         playingNote = at;
         render();
         const hole = notes[Math.max(0, at)].hole;
@@ -164,7 +212,9 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       },
       (ended) => {
         playingNote = -1;
-        say(ended ? 'Muito bem! Aqui o app só guia; repita até parecer natural.' : e.task);
+        if (!ended) judge = null;
+        muteUntil(performance.now() + 400);
+        say(ended ? pulseResult(j) : e.task);
         render();
       },
     );
@@ -174,6 +224,9 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   return {
     get busy() {
       return examples.playing || pulse.playing;
+    },
+    get hearing() {
+      return examples.playing;
     },
     target,
     show(on) {
@@ -200,6 +253,10 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       open(list.find((c) => c.id === id) ?? list[0]);
     },
     tick(b, sr, f, midi, cents, dt, dip, level) {
+      if (pulse.playing) {
+        if (f && beatsNow > 0) heardAny = true;
+        return judge?.hear(beatsNow, f ? midi : null, cents, getTol(), dip);
+      }
       const e = exercise();
       if (!e || finished || !state.seq.length) return;
       const hole = state.seq[state.step];

@@ -9,7 +9,7 @@ import { COURSE_SONGS } from '../guitar/courseSongs';
 import { OPEN, PluckChecker, STRINGS, Tuner, midiOf, posName } from '../guitar/guitar';
 import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, rightHand, type GuitarLesson, type PlayLesson, type PlayPosition } from '../guitar/lessons';
 import { CHAPTERS } from '../theory/chapters';
-import { isDone, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
+import { isDone, missingIn, missingText, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml, setLabel } from './dom';
 import { chordDiagram, fretboard } from './guitarArt';
@@ -110,6 +110,8 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   let count = 0;
   let goCue = false;
   let finished = false;
+  /** A lição já foi aberta alguma vez (e não só escolhida ao iniciar). */
+  let opened = false;
   const lesson = (): GuitarLesson => GUITAR_LESSONS[idx];
   const moduleOf = (l: GuitarLesson): (typeof GUITAR_MODULES)[number] => GUITAR_MODULES.find((m) => m.items.includes(l))!;
   const hits = (): number => redo ?? (progress.hits[lesson().id] || 0);
@@ -146,6 +148,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   function open(i: number): void {
     stop();
     idx = i;
+    opened = true;
     finished = false;
     const l = lesson();
     progress.at.vio = l.id;
@@ -156,6 +159,14 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     markLists();
     if (l.kind === 'play') $<HTMLSelectElement>('v-bpm').value = String(l.bpm);
     again();
+  }
+
+  /** Voltou de outra aba: continua a sequência e os acertos de onde estavam. */
+  function resumeLesson(): void {
+    if (!opened || finished) return open(idx);
+    if (!check.step || check.done) return again();
+    say(intro());
+    render();
   }
 
   function again(): void {
@@ -220,6 +231,16 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     }
   }
 
+  /** Fim do módulo (ou do curso): só comemora se não ficou lição para trás. */
+  function endText(l: GuitarLesson): string {
+    const m = moduleOf(l);
+    const here = missingIn(progress, STOPS.filter((_, i) => m.items.includes(GUITAR_LESSONS[i]))).length;
+    if (here) return `Fim do módulo. ${missingText(here)} sem ✓ na lista.`;
+    if (m !== GUITAR_MODULES.at(-1)) return 'Módulo concluído!';
+    const all = missingIn(progress, STOPS).length;
+    return all ? `Módulo concluído! ${missingText(all)} em outros módulos para completar o curso.` : 'Você concluiu o curso de violão. Parabéns!';
+  }
+
   function success(): void {
     const l = lesson();
     if (redo !== null) redo++;
@@ -246,8 +267,8 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     finished = true;
     render();
     const next = GUITAR_LESSONS[idx + 1];
-    if (!next) return say('Você concluiu o curso de violão. Parabéns!');
-    const text = moduleOf(next) === moduleOf(l) ? 'Lição concluída!' : 'Módulo concluído!';
+    if (!next) return say(endText(l));
+    const text = moduleOf(next) === moduleOf(l) ? 'Lição concluída!' : endText(l);
     let n = NEXT_SECONDS;
     say(`${text} Próxima em ${n}…`);
     timer = window.setInterval(() => {
@@ -332,6 +353,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     stop();
     again();
   };
+  // velocidade nova no meio: recomeça já nela
+  $('v-bpm').onchange = () => {
+    if (pos) run(example);
+  };
   $('v-yes').onclick = () => {
     asking = false;
     success();
@@ -359,8 +384,10 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   };
   $('v-next').onclick = () => {
     if (idx + 1 === GUITAR_LESSONS.length) return;
-    if (lesson().kind === 'read') practiced(progress, 'vio', STOPS[idx], true); // leitura conta ao seguir adiante
+    const from = lesson();
+    if (from.kind === 'read') practiced(progress, 'vio', STOPS[idx], true); // leitura conta ao seguir adiante
     open(idx + 1);
+    if (from.kind === 'read' && moduleOf(from) !== moduleOf(lesson())) say(`${endText(from)} ${intro()}`);
     window.scrollTo(0, 0);
   };
   $('v-links').onclick = (e) => {
@@ -382,7 +409,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
       tab = t;
       stop();
       if (t === 'afi') showTuner(tuner.chosen, null, idle());
-      if (t === 'vio') open(idx);
+      if (t === 'vio') resumeLesson();
     },
     tick(f, level, dt) {
       if (tab === 'afi') {

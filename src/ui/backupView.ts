@@ -1,6 +1,6 @@
 // Ajustes: salvar e abrir a cópia do progresso, e levar tudo do endereço antigo para o novo.
 import { applyCopy, exportProgress, fromLink, readCopy, type Copy } from '../backup';
-import { saveProgress, type Progress } from '../storage';
+import { trySave, type Progress } from '../storage';
 import { $, pickFile } from './dom';
 import { sendFiles } from './share';
 import { COPY_LINK as LINK, isOldHome, newHome } from './moved';
@@ -42,7 +42,7 @@ export function setupBackup(progress: Progress, hash: string, open: () => void):
   };
   $('bakok').onclick = () => {
     if (!copy) return;
-    if (!saveProgress(applyCopy(progress, copy))) return say('O aparelho não deixou salvar. Libere espaço e tente de novo.');
+    if (!trySave(applyCopy(progress, copy))) return say('O aparelho não deixou salvar. Libere espaço e tente de novo.');
     sessionStorage.setItem(DONE, '1');
     location.reload();
   };
