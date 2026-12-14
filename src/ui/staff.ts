@@ -19,15 +19,21 @@ const MIDDLE = 4;
 /** Com mais degraus que isto, eles encolhem para a pauta caber na tela. */
 const TIGHT = { steps: 14, half: 8 };
 
+/** Número do furo que soou, ou o nome da nota que a gaita não tem. */
+export function holeLabel(midi: number): string {
+  const hole = holeOf(midi).split(' ')[0];
+  return hole === '—' ? noteName(midi) : hole;
+}
+
 export interface Staff {
   /** Troca a sequência (não faz nada se for a mesma). */
   set(bars: SongNote[][]): void;
-  /** Nota da vez. `playing`: as notas passadas não contam como acerto. */
-  at(step: number, playing: boolean): void;
+  /** Nota da vez. `playing`: as notas passadas não contam como acerto; `judging`: esperam o resultado. */
+  at(step: number, playing: boolean, judging?: boolean): void;
   /** Acompanha a música: batidas desde o início (negativo = contagem). */
   scroll(beats: number): void;
-  /** Resultado da nota que passou ("No tempo"); sem argumentos, limpa tudo. */
-  mark(i?: number, ok?: boolean): void;
+  /** Resultado da nota que passou ("No tempo"): no erro, o furo que soou no lugar ou uma palavra curta. Sem argumentos, limpa tudo. */
+  mark(i?: number, ok?: boolean, heard?: number | null, word?: string): void;
   /** Som ouvido pelo microfone; null = silêncio. */
   heard(midi: number | null, right: boolean): void;
 }
@@ -103,7 +109,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
   function draw(n: PlacedNote, i: number): string {
     const barline = n.barStart ? `<g class="ln"><path d="M${n.x - 20} ${y(8)}V${y(0)}"/></g>` : '';
     if (n.written) return barline + drawWritten(n, i);
-    if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">pausa</text></g>`;
+    if (!n.hole) return barline + `<g class="n rest" data-i="${i}"><text x="${n.x}" y="${y(4) + 5}">pausa</text><text class="mk" x="${n.x}" y="${y(4) - 12}"></text></g>`;
     if (n.chord) return barline + drawChord(n, n.chord, i);
     const midi = HOLE_TO_MIDI[n.hole];
     const step = n.secret ? MIDDLE : staffStep(midi);
@@ -114,8 +120,8 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       barline + ledgers(step, n.x) +
       `<g class="n ${n.secret ? 'secret' : n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">` +
       `<rect class="len" x="${n.x}" y="${v - 4}" width="${n.w - 10}" height="8" rx="4"/>` +
-      `<circle class="ring" cx="${n.x}" cy="${v}" r="20"/><circle cx="${n.x}" cy="${v}" r="15"/>` +
-      `<text x="${n.x}" y="${v + 5}">${n.secret ? '?' : n.hole}</text>` +
+      `<circle class="ring" cx="${n.x}" cy="${v}" r="20"/><g class="own"><circle cx="${n.x}" cy="${v}" r="15"/>` +
+      `<text x="${n.x}" y="${v + 5}">${n.secret ? '?' : n.hole}</text></g>` +
       (word && `<rect class="lab" x="${n.x - lw / 2}" y="${v + 21}" width="${lw}" height="19" rx="4"/>` +
       `<text class="syl" x="${n.x}" y="${v + 35}">${word}</text>`) +
       `<text class="mk" x="${n.x + 15}" y="${v - 8}"></text></g>`
@@ -162,6 +168,21 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
     return `<g class="n ${n.hole.startsWith('-') ? 'draw' : 'blow'}" data-i="${i}">${holes.map(one).join('')}</g>`;
   }
 
+  /** Furo que soou no lugar do certo: na altura dele, ao lado do esperado. */
+  function drawHeard(n: PlacedNote, midi: number): string {
+    const v = y(Math.max(low, Math.min(top, staffStep(midi))));
+    const x = n.x + (n.hole ? 10 : 0);
+    return `<g class="was"><circle cx="${x}" cy="${v}" r="13"/><text x="${x}" y="${v + 5}">${holeLabel(midi)}</text></g>`;
+  }
+
+  /** Motivo do erro, em cima da nota; nas curtas e no alto da pauta não cabe. */
+  function drawWord(n: PlacedNote, word: string): string {
+    const v = y(n.hole ? staffStep(HOLE_TO_MIDI[n.hole]) : MIDDLE);
+    if (n.beats < 1 || v < 56) return '';
+    const lines = word.split(' ');
+    return lines.map((w, k) => `<text class="why" x="${n.x}" y="${v - 22 - 13 * (lines.length - 1 - k)}">${w}</text>`).join('');
+  }
+
   return {
     set(bars) {
       const k = JSON.stringify(bars);
@@ -182,8 +203,9 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       }
       track.innerHTML = notes.map(draw).join('');
     },
-    at(step, playing) {
+    at(step, playing, judging = false) {
       el.classList.toggle('playing', playing);
+      el.classList.toggle('judging', playing && judging);
       track.querySelectorAll<SVGGElement>('.n').forEach((g) => {
         const i = Number(g.dataset.i);
         g.classList.toggle('past', i < step);
@@ -195,12 +217,16 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
     scroll(beats) {
       move(xAt(notes, beats), false);
     },
-    mark(i, ok) {
+    mark(i, ok, heard = null, word = '') {
       track.querySelectorAll<SVGGElement>(i === undefined ? '.n' : `.n[data-i="${i}"]`).forEach((g) => {
         g.classList.toggle('hit', ok === true);
         g.classList.toggle('bad', ok === false);
         const mk = g.querySelector('.mk');
         if (mk) mk.textContent = ok === undefined ? '' : ok ? '✓' : '✗';
+        g.querySelectorAll('.was,.why').forEach((x) => x.remove());
+        g.classList.toggle('swap', ok === false && heard !== null);
+        const n = notes[Number(g.dataset.i)];
+        if (ok === false) g.insertAdjacentHTML('beforeend', heard !== null ? drawHeard(n, heard) : drawWord(n, word));
       });
     },
     heard(midi, right) {
@@ -209,8 +235,7 @@ export function createStaff(el: HTMLElement, normal = { half: 11, top: 12, low: 
       const step = Math.max(low, Math.min(top, staffStep(midi)));
       // ao lado da nota da vez, para não cobrir o número dela
       ear.style.transform = `translate(${anchor - 34}px,${y(step)}px)`;
-      const hole = holeOf(midi).split(' ')[0];
-      ear.querySelector('text')!.textContent = hole === '—' ? noteName(midi) : hole;
+      ear.querySelector('text')!.textContent = holeLabel(midi);
       ear.querySelector('.earled')!.innerHTML = ledgers(step, 0);
       for (const p of ear.querySelectorAll<SVGPathElement>('.earled path')) p.style.transform = `translateY(${-y(step)}px)`;
     },

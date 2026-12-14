@@ -49,6 +49,8 @@ interface Slot {
   right: number;
   other: number;
   listened: number;
+  /** Quanto durou cada nota errada. */
+  played: Map<number, number>;
   onTime: boolean;
 }
 
@@ -56,6 +58,8 @@ export class TimingJudge {
   /** true = acertou, false = errou, null = não conferida (pausa, microfone desligado ou ainda não passou). */
   readonly marks: Mark[];
   readonly reasons: (Reason | null)[];
+  /** O que soou no lugar da nota errada, ou durante a pausa. */
+  readonly heard: (number | null)[];
   private slots: Slot[];
   private settled = 0;
   private last: number | null = null;
@@ -75,6 +79,7 @@ export class TimingJudge {
     this.slack = Math.max(this.level.slack, (MIN_SLACK_SEC * bpm) / 60);
     this.marks = notes.map(() => null);
     this.reasons = notes.map(() => null);
+    this.heard = notes.map(() => null);
     let at = 0;
     this.slots = notes.map((n, i) => {
       // nota curta: sem folga nas pontas, um pequeno atraso já a engoliria
@@ -82,7 +87,7 @@ export class TimingJudge {
       const tied = i > 0 && !!n.hole && notes[i - 1].hole === n.hole;
       const s: Slot = {
         midi: n.hole ? HOLE_TO_MIDI[n.hole] : null, beats: n.beats, at, tied,
-        from: at - slack, to: at + n.beats + slack, right: 0, other: 0, listened: 0, onTime: false,
+        from: at - slack, to: at + n.beats + slack, right: 0, other: 0, listened: 0, played: new Map(), onTime: false,
       };
       at += n.beats;
       return s;
@@ -108,6 +113,7 @@ export class TimingJudge {
       if (midi === null) continue;
       if (s.midi === null || midi !== s.midi || Math.abs(cents) > tol) {
         s.other += dt;
+        s.played.set(midi, (s.played.get(midi) ?? 0) + dt);
         continue;
       }
       s.right += dt;
@@ -156,6 +162,8 @@ export class TimingJudge {
           this.marks[i] = s.other <= s.beats / 2;
           if (!this.marks[i]) this.reasons[i] = 'noise';
         }
+        const r = this.reasons[i];
+        if (r === 'wrong' || r === 'noise') this.heard[i] = [...s.played].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
       }
       out.push(this.settled++);
     }
@@ -171,6 +179,11 @@ export class TimingJudge {
 export const REASON_TEXT: Record<Reason, string> = {
   wrong: 'outra nota', silent: 'sem som', short: 'soltou cedo', early: 'entrou cedo', late: 'entrou tarde',
   joined: 'emendou na anterior', noise: 'tocou na pausa',
+};
+
+/** A palavra curta que cabe junto da nota. */
+export const REASON_WORD: Record<Reason, string> = {
+  wrong: 'afine', silent: 'sem som', short: 'curta', early: 'cedo', late: 'tarde', joined: 'colada', noise: 'tocou',
 };
 
 /** "entrou tarde: 3 · outra nota: 1", do mais comum ao menos comum. */

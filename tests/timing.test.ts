@@ -155,4 +155,20 @@ describe('Exercício de ritmo (conferência rígida)', () => {
     expect(why(r, () => ({ hole: '4' }), strict)[1]).toBe('noise');
     expect(judge(r, 60, follow(r), undefined, strict).score()).toEqual({ right: 4, total: 4 });
   });
+
+  it('diz qual furo soou no lugar do certo e na pausa', () => {
+    const p = follow(four);
+    const j = judge(four, 60, (b) => (b >= 1 && b < 2 ? { hole: b < 1.3 ? '6' : '5' } : p(b)));
+    expect(j.marks).toEqual([true, false, true, true]);
+    expect(j.heard).toEqual([null, HOLE_TO_MIDI['5'], null, null]);
+    const r = judge(bar('4 r 4 r'), 60, () => ({ hole: '4' }), undefined, { strict: true });
+    expect([r.marks[1], r.heard[1]]).toEqual([false, HOLE_TO_MIDI['4']]);
+  });
+
+  it('entrada tarde ou silêncio não apontam furo errado', () => {
+    expect(judge(four, 60, () => null).heard).toEqual([null, null, null, null]);
+    const same = judge(bar('4 4 4 4'), 60, follow(bar('4 4 4 4'), 0.45, 0.2), undefined, { strict: true });
+    expect(same.marks).toEqual([false, false, false, false]);
+    expect(same.heard).toEqual([null, null, null, null]);
+  });
 });

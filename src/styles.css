@@ -53,16 +53,25 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
 .n.past{--c:var(--ok)}
 .n.written{--c:var(--ink)}
 .n.written.past{--c:var(--ok)}
-.playing .n.written.past.bad{--c:var(--warn)}
 .written .ink,.written .dt{fill:var(--c)!important}
 .written .pen{fill:none;stroke:var(--c);stroke-linecap:round}
 .written .hollow{fill:var(--bg);stroke:var(--c);stroke-width:3.5}
 .written .ans{display:none;fill:var(--ok);paint-order:stroke;stroke:var(--bg);stroke-width:4}
 .written.past .ans,.written.told .ans{display:block}
 .n.rest text{fill:var(--mut);font:600 13px Inter,sans-serif}
-.playing .n.past{--c:var(--staff)}
-.playing .n.past.hit{--c:var(--ok)}
-.playing .n.past.bad{--c:var(--bg)}
+.playing .n.blow.past{--c:var(--blow)}
+.playing .n.draw.past{--c:var(--draw)}
+.playing .n.written.past{--c:var(--ink)}
+.judging .n.past.past{--c:var(--staff)}
+.judging .n.past.past.hit{--c:var(--ok)}
+.judging .n.past.past.bad{--c:var(--bg)}
+.judging .n.written.past.past.bad{--c:var(--warn)}
+.n .own{transform-box:fill-box;transform-origin:center}
+.playing .n.swap .own{transform:translateX(-10px) scale(.75);opacity:.8}
+.n .was circle{fill:#fff!important;stroke:var(--heard)!important;stroke-width:3!important;stroke-dasharray:none!important}
+.n .was text{fill:var(--heard)!important;font-size:14px}
+.n .why{font:600 13px Inter,sans-serif!important;fill:var(--ink)!important;paint-order:stroke;stroke:var(--bg);stroke-width:4}
+.n:not(.past) .was,.n:not(.past) .why,.staff:not(.playing) .was,.staff:not(.playing) .why,.n.swap .mk{display:none!important}
 .playing .n.past.bad circle:not(.ring){stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
 .playing .n.past.bad text{fill:var(--ink)}
 .n .mk{display:none;font-size:17px;paint-order:stroke;stroke:var(--bg);stroke-width:4}
@@ -152,6 +161,7 @@ body:not([data-mode=det]):not([data-mode=can]) .stage{display:none}
 .timed .ok::after,.timed .miss::after{content:'✓';font:800 15px Outfit,sans-serif}
 .timed .miss::after{content:'✗'}
 .note small{font:600 12px Inter,sans-serif}
+.note small.was{font-size:14px;font-weight:800;color:var(--heard)}
 .note i{font:600 12px Inter,sans-serif;white-space:nowrap}
 .tabbar{display:inline-flex;gap:5px;padding-right:6px;border-right:2px solid var(--staff)}
 

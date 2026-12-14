@@ -14,7 +14,7 @@ import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/l
 import { recordLesson, saveProgress, type Progress } from '../storage';
 import { playTone } from '../audio/tone';
 import { SongPlayer } from '../audio/songPlayer';
-import { LEVELS, TimingJudge, summarize, type Reason } from '../lessons/timing';
+import { LEVELS, REASON_WORD, TimingJudge, summarize, type Reason } from '../lessons/timing';
 import { midiToFreq } from '../detection/pitch';
 import { amplitudeNear } from '../detection/spectrum';
 import { ExamplePlayer } from '../audio/examplePlayer';
@@ -22,7 +22,7 @@ import { LESSON_NOTES } from '../theory/chapters';
 import { noteChip } from './chips';
 import { $, escapeHtml, setLabel } from './dom';
 import { highlightHarp, type Target } from './harp';
-import { createStaff } from './staff';
+import { createStaff, holeLabel } from './staff';
 import { createSongEditor } from './songEditor';
 
 const NEXT_SECONDS = 6;
@@ -360,7 +360,7 @@ export function createLessonView(
       : player.playing && playingNote < 0 ? 'Espere…'
       : player.playing && melodyOn && item.kind === 'theory' ? 'Só ouça'
       : hole ? `${goCue ? 'Agora! ' : ''}${draw ? 'Aspire' : 'Sopre'} o ${hole.replace('-', '')}`
-      : player.playing ? 'Só ouça' : 'Siga o pulso';
+      : judge ? 'Pausa' : player.playing ? 'Só ouça' : 'Siga o pulso';
   }
 
   function render(): void {
@@ -409,7 +409,7 @@ export function createLessonView(
     const step = playing ? playingNote : view ? view.step : rewind ? 0 : s.seq.length ? stepToNote(notes, s.step) : 0;
     const done = !playing && !rewind && (session ? session.done : steps ? stepDone : s.done);
     staff.set(bars);
-    staff.at(step, playing);
+    staff.at(step, playing, !!judge);
     if (view) {
       $('inst').textContent = ear.playing ? (item.kind === 'skill' && item.backing ? 'Invente por cima!' : 'Ouça…') : view.inst;
       $('inst').dataset.air = done ? 'ok' : view.air ?? '';
@@ -562,8 +562,20 @@ export function createLessonView(
     say(intro());
     render();
   };
-  $('tempo').onclick = () => {
-    if (!player.playing || melodyOn) return playSong(false);
+  let starting = false;
+  $('tempo').onclick = async () => {
+    if (!player.playing || melodyOn) {
+      if (starting) return;
+      const from = item;
+      player.stop();
+      // sem microfone não há o que conferir: liga antes da contagem
+      starting = true;
+      if (!micLive()) await startMic();
+      starting = false;
+      // saiu da lição enquanto o celular pedia a permissão
+      if (active && item === from) playSong(false);
+      return;
+    }
     stopTapped = true;
     player.stop();
     stopTapped = false;
@@ -591,6 +603,15 @@ export function createLessonView(
 
   const songLevel = (): number => (item.kind === 'song' ? progress.level[item.song.id] ?? 0 : 0);
 
+  /** O que aparece junto da nota errada: o furo que soou ou o motivo. */
+  function slip(j: TimingJudge, i: number): [number | null, string] {
+    const want = notesNow()[i]?.hole;
+    const midi = j.heard[i];
+    // mesmo furo, mas desafinado: o número não ajudaria
+    return [midi !== null && midi !== HOLE_TO_MIDI[want ?? ''] ? midi : null, j.reasons[i] ? REASON_WORD[j.reasons[i]!] : ''];
+  }
+  const notesNow = (): SongNote[] => currentBars().flat();
+
   function playSong(melody: boolean): void {
     if (item.kind !== 'song' && item.kind !== 'rhythm') return;
     const song = item.kind === 'song' ? item.song : { bars: item.bars };
@@ -600,7 +621,7 @@ export function createLessonView(
     player.stop(); // encerra a conferência anterior antes de criar a nova
     window.scrollTo(0, 0); // volta da leitura do resultado para a pauta
     judge = melody ? null : new TimingJudge(song.bars.flat(), bpm, { level: LEVELS[songLevel()], strict, lag: progress.lag });
-    run(song, bpm, { melody, click, countIn: !melody }, melody ? 'Ouça a canção e acompanhe a letra…' : CUE_PLAY, melody ? undefined : reportTiming);
+    run(song, bpm, { melody, click, countIn: !melody }, melody ? 'Só ouça: ainda não estou conferindo.' : CUE_PLAY, melody ? undefined : reportTiming);
   }
 
   /** Fim do "No tempo", ou parada pelo botão: as notas com o que foi acertado. */
@@ -613,10 +634,15 @@ export function createLessonView(
     // nada conferido: só se explica no fim, quando era para haver resultado
     if (!total) return ended ? (micLive() ? 'Não ouvi a gaita. Veja se o microfone está ligado e toque mais perto.' : 'Sem resultado: ligue o microfone para o app conferir as notas.') : undefined;
     const all = right === total;
-    const chip = (n: SongNote, k: number): string => noteChip(n, j.marks[k] === null ? 'skip' : j.marks[k] ? 'ok' : 'miss');
+    const chip = (n: SongNote, k: number): string => {
+      if (j.marks[k] !== false) return noteChip(n, j.marks[k] ? 'ok' : 'skip');
+      const [midi, word] = slip(j, k);
+      return noteChip(n, 'miss', midi === null ? word : holeLabel(midi));
+    };
     $('r-lic').innerHTML =
       `<b>${ended ? 'No tempo' : 'Até onde você tocou'}: acertou ${right} de ${total}.</b>` +
-      `<div class="seq timed">${currentBars().flat().map(chip).slice(0, ended ? undefined : j.marks.findLastIndex((m) => m !== null) + 1).join('')}</div>` +
+      `<div class="seq timed">${notesNow().map(chip).slice(0, ended ? undefined : j.marks.findLastIndex((m) => m !== null) + 1).join('')}</div>` +
+      (j.heard.some((m) => m !== null) ? '<p>Em rosa, embaixo do furo certo: o que você tocou.</p>' : '') +
       (all ? '' : `<p>O que aconteceu: ${summarize(j.reasons)}.</p>`);
     if (!ended) {
       showReport();
@@ -703,7 +729,7 @@ export function createLessonView(
       beatsNow = beats;
       for (const i of judge?.settle(beats) ?? []) {
         const ok = judge!.marks[i];
-        if (ok !== null) staff.mark(i, ok);
+        if (ok !== null) staff.mark(i, ok, ...slip(judge!, i));
       }
       $('pulse').classList.toggle('wait', p.counting);
       if (p.counting && waiting !== p.beat) say(`Espere… ${(waiting = p.beat)}${noMic() ? '. ' + CUE_MIC : ''}`, true);
