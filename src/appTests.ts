@@ -47,7 +47,7 @@ export const TEST_GROUPS: { title: string; tests: AppTest[] }[] = [
     T('A7', 'Com o microfone ligado, bloqueie e desbloqueie a tela.', 'O microfone volta, ou o app pede para ligar.'),
     T('A8', 'Ajustes: medir atraso do microfone, sem fone.', 'Você ouve os bipes e aparece um valor.'),
     T('A10', 'Use por 15 minutos seguidos.', 'Não trava nem esquenta demais.'),
-    T('A11', 'Treine por mais tempo que o limite da tela.', 'A tela não apaga.'),
+    T('A11', 'Deixe uma teoria aberta, sem tocar em nada, por mais tempo que o limite da tela do celular.', 'A tela não apaga antes de 15 minutos.'),
     T('A18', 'Toque duas vezes rápido em Ligar e depois em Desligar.', 'O sinal de microfone do celular some.'),
   ] },
   { title: 'Novidades', tests: [

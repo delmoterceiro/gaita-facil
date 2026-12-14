@@ -102,10 +102,10 @@ export function startApp(): void {
     stream: () => mic.media,
   });
 
-  // ----- tela acesa durante o treino -----
+  // ----- tela acesa com o app aberto -----
   const metro = createMetronomeView();
   const sounding = (): boolean => lesson.busy || theory.busy || guitar.busy || stage.playing || sheets.rolling || recorder.playing || metro.playing;
-  const awake = setupAwake(() => mic.live, sounding);
+  const awake = setupAwake(sounding);
 
   // ----- tempo de estudo, metrônomo e testes -----
   const today = setupToday(progress, () => sounding() || (mic.live && performance.now() - heardAt < REST_MS), () => {

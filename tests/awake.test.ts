@@ -16,64 +16,56 @@ function setup(deny = false) {
 const wait = (): Promise<void> => new Promise((r) => setTimeout(r));
 
 describe('tela acesa', () => {
-  it('só pede com microfone ligado ou som tocando, e solta ao parar', async () => {
+  it('acende com o app aberto, sem microfone nem som, e pede uma vez só', async () => {
     const { awake, s } = setup();
-    awake.touch(0);
-    awake.update(0, false, false);
-    expect(s.asks).toBe(0);
-    awake.update(1, true, false);
+    awake.update(0, false);
     await wait();
-    awake.update(2, true, false);
+    awake.update(1, false);
     expect([s.on(), s.asks]).toEqual([true, 1]);
-    awake.update(3, false, false);
-    expect(s.on()).toBe(false);
-    awake.update(4, false, true);
-    await wait();
-    expect(s.on()).toBe(true);
   });
 
-  it('solta depois de 5 minutos sem nota e volta ao ouvir outra', async () => {
+  it('solta depois de 15 minutos sem uso e volta com um toque ou nota', async () => {
     const { awake, s } = setup();
     awake.touch(0);
-    awake.update(0, true, false);
+    awake.update(0, false);
     await wait();
-    awake.update(IDLE_MS - 1, true, false);
+    awake.update(IDLE_MS - 1, false);
     expect(s.on()).toBe(true);
-    awake.update(IDLE_MS, true, false);
+    awake.update(IDLE_MS, false);
     expect(s.on()).toBe(false);
     awake.touch(IDLE_MS + 5);
-    awake.update(IDLE_MS + 6, true, false);
+    awake.update(IDLE_MS + 6, false);
     await wait();
     expect(s.on()).toBe(true);
   });
 
   it('música longa não conta como parada', async () => {
     const { awake, s } = setup();
-    awake.update(0, true, true);
+    awake.update(0, true);
     await wait();
-    awake.update(IDLE_MS * 2, true, true);
-    awake.update(IDLE_MS * 2 + 1000, true, false);
+    awake.update(IDLE_MS * 2, true);
+    awake.update(IDLE_MS * 2 + 1000, false);
     expect(s.on()).toBe(true);
   });
 
   it('pede de novo quando o sistema solta ou recusa', async () => {
     const { awake, s } = setup(true);
-    awake.update(0, true, false);
+    awake.update(0, false);
     await wait();
     s.deny = false;
-    awake.update(1, true, false);
+    awake.update(1, false);
     await wait();
     expect([s.on(), s.asks]).toEqual([true, 2]);
     s.locks[0].released = true;
-    awake.update(2, true, false);
+    awake.update(2, false);
     await wait();
     expect([s.on(), s.asks]).toEqual([true, 3]);
   });
 
-  it('desligou antes de a resposta chegar: não fica presa', async () => {
+  it('passou do tempo antes de a resposta chegar: não fica presa', async () => {
     const { awake, s } = setup();
-    awake.update(0, true, false);
-    awake.update(1, false, false);
+    awake.update(0, false);
+    awake.update(IDLE_MS, false);
     await wait();
     expect(s.on()).toBe(false);
   });
