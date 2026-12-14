@@ -140,7 +140,7 @@ export class TimingJudge {
     // no Iniciante, adiantar numa canção não conta como erro
     const early = off !== null && off < -this.slack && (this.strict || this.level !== LEVELS[0]);
     const enough = s.right >= s.beats * this.level.sounding;
-    if (!enough) return s.other >= Math.max(s.right, s.beats * 0.3) ? 'wrong' : !s.right ? 'silent' : early ? 'early' : s.onTime ? 'short' : 'late';
+    if (!enough) return s.other >= Math.max(s.right, s.beats * 0.3) ? 'wrong' : !s.right || (off === null && s.right < s.beats * 0.2) ? 'silent' : early ? 'early' : s.onTime ? 'short' : 'late';
     if (this.strict && off === null) return s.tied ? 'joined' : s.onTime ? 'early' : 'late';
     if (early) return 'early';
     if (this.strict && off! > this.slack) return 'late';

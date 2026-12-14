@@ -172,3 +172,14 @@ describe('Exercício de ritmo (conferência rígida)', () => {
     expect(same.heard).toEqual([null, null, null, null]);
   });
 });
+
+describe('Aula do metrônomo', () => {
+  it('batida sem tocar é "sem som", mesmo com a próxima nota um pouco adiantada', () => {
+    const c = HOLE_TO_MIDI['4'];
+    const j = new TimingJudge([1, 2, 3].map(() => ({ hole: '4', beats: 1 })), 60, { strict: true, lag: 0 });
+    for (let t = 0; t < 3.1; t += 0.02) j.hear(t, (t > 0.03 && t < 0.7) || (t > 1.9 && t < 2.7) ? c : null, 0, 30);
+    j.settle(Infinity);
+    expect(j.marks).toEqual([true, false, true]);
+    expect(j.reasons[1]).toBe('silent');
+  });
+});

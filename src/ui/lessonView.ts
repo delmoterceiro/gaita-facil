@@ -117,6 +117,8 @@ export function createLessonView(
   /** Passo atual da prática guiada e se ele já foi tocado. */
   let stepIdx = 0;
   let stepDone = false;
+  /** Passo tocado para valer: "" = passou; senão, o que dizer no lugar do elogio. */
+  let stepFail = '';
   /** Mensagem que fica até o aluno parar e voltar a tocar. */
   let sticky = false;
   let quiet = false;
@@ -134,6 +136,7 @@ export function createLessonView(
     if (session?.sound) return 'Toque em "Ouvir" e procure na gaita.';
     if (session && micLive()) return 'Pode começar.';
     if (!steps) return item.kind === 'drill' ? item.tip : INTRO[item.kind];
+    if (stepDone && stepFail) return 'Toque em "Repetir" para tentar de novo.';
     return stepDone ? 'Muito bem! Repita o passo ou siga adiante.' : steps[stepIdx].text;
   };
 
@@ -240,6 +243,7 @@ export function createLessonView(
     item = course[i];
     stepIdx = 0;
     stepDone = false;
+    stepFail = '';
     goCue = false;
     // lição já concluída: refazer pede novos acertos, mas a conclusão fica
     redo = counted() && isDone(progress, item.id, need(item)) ? 0 : null;
@@ -369,9 +373,9 @@ export function createLessonView(
   function instruct(hole: string | undefined, done: boolean): void {
     const draw = !!hole?.startsWith('-');
     const el = $('inst');
-    el.dataset.air = rewind || (melodyOn && player.playing && item.kind === 'theory') ? '' : hole && !done ? (draw ? 'draw' : 'blow') : done ? 'ok' : '';
+    el.dataset.air = rewind || (melodyOn && player.playing && item.kind === 'theory') ? '' : hole && !done ? (draw ? 'draw' : 'blow') : done && !(practice() && stepFail) ? 'ok' : '';
     el.textContent = rewind ? 'Espere…'
-      : done ? 'Muito bem!'
+      : done ? (practice() && stepFail) || 'Muito bem!'
       : player.playing && playingNote < 0 ? 'Espere…'
       : player.playing && melodyOn && item.kind === 'theory' ? 'Só ouça'
       : hole ? `${goCue ? 'Agora! ' : ''}${draw ? 'Aspire' : 'Sopre'} o ${hole.replace('-', '')}`
@@ -450,7 +454,7 @@ export function createLessonView(
     setLabel('tempo', timing ? 'Parar' : 'No tempo', timing ? 'stop' : 'time');
     $('tp-learn').setAttribute('aria-pressed', String(isSong && !playing));
     $('tp-step').classList.toggle('hide', !stepDone || playing);
-    $('tp-step').textContent = steps && stepIdx === steps.length - 1 ? 'Concluir' : 'Próximo passo';
+    $('tp-step').textContent = stepFail ? 'Seguir mesmo assim' : steps && stepIdx === steps.length - 1 ? 'Concluir' : 'Próximo passo';
     $('tp-bar').parentElement!.classList.toggle('off', playing || (!s.seq.length && !session));
     $('lback').classList.toggle('hide', coach.phase === 'lesson');
     const best = progress.best[item.id];
@@ -564,21 +568,27 @@ export function createLessonView(
     muteUntil(playTone(t));
     coach.resetSilence();
   };
-  $('tp-listen').onclick = () => {
+  $('tp-listen').onclick = async () => {
     if (ear.playing) return ear.stop();
     if (session) return playEar();
-    if (player.playing && (melodyOn || item.kind === 'theory' || item.kind === 'drill')) return player.stop();
+    if (player.playing && (melodyOn || item.kind === 'theory' || item.kind === 'drill')) return stopByTap();
     if (item.kind === 'song' || item.kind === 'rhythm') return playSong(true);
     const steps = practice();
     if (steps) {
       const s = steps[stepIdx];
       const at = stepIdx;
+      // passo de tocar: confere como no "No tempo"; passo de ouvir: só toca
+      const plays = !s.melody && s.bars.flat().some((n) => n.hole);
+      if (plays && !(await micFirst())) return;
       stepDone = false;
-      // o som da batida sai sempre aqui: nesta prática o microfone não confere nada
+      stepFail = '';
+      judge = plays ? new TimingJudge(s.bars.flat(), 60, { strict: true, lag: progress.lag }) : null;
       return run(s, 60, { melody: !!s.melody, click: true, countIn: s.countIn }, s.cue, (ended) => {
-        if (!ended || at !== stepIdx) return;
+        const result = plays ? reportTiming(ended) : undefined;
+        if (!ended || at !== stepIdx) return result;
         stepDone = true;
-        setTimeout(() => $('tp-step').scrollIntoView({ block: 'nearest' }));
+        if (!plays) setTimeout(() => $('tp-step').scrollIntoView({ block: 'nearest' }));
+        return result;
       });
     }
     if (item.kind === 'drill') return run(item, 60, { melody: true, click: false, countIn: false }, 'Ouça…');
@@ -590,29 +600,37 @@ export function createLessonView(
   $('tp-step').onclick = () => {
     const steps = practice();
     if (!steps) return;
+    // não acertou o último passo: segue sem marcar a aula como concluída
+    if (stepIdx === steps.length - 1 && stepFail && next()) return open(idx + 1);
     if (stepIdx === steps.length - 1) return finishItem(item.kind === 'theory' && item.theory.done ? item.theory.done : 'Muito bem!', THEORY_SECONDS);
     stepIdx++;
     stepDone = false;
+    stepFail = '';
+    $('r-lic').textContent = '';
     say(intro());
     render();
   };
   let starting = false;
-  $('tempo').onclick = async () => {
-    if (!player.playing || melodyOn) {
-      if (starting) return;
-      const from = item;
-      player.stop();
-      // sem microfone não há o que conferir: liga antes da contagem
-      starting = true;
-      if (!micLive()) await startMic();
-      starting = false;
-      // saiu da lição enquanto o celular pedia a permissão
-      if (active && item === from) playSong(false);
-      return;
-    }
+  /** Sem microfone não há o que conferir: liga antes da contagem. false = saiu da lição enquanto o celular pedia a permissão. */
+  async function micFirst(): Promise<boolean> {
+    if (starting) return false;
+    const from = item;
+    const step = stepIdx;
+    player.stop();
+    starting = true;
+    if (!micLive()) await startMic();
+    starting = false;
+    return active && item === from && step === stepIdx;
+  }
+  /** Parou pelo botão: mostra o que já foi conferido. */
+  function stopByTap(): void {
     stopTapped = true;
     player.stop();
     stopTapped = false;
+  }
+  $('tempo').onclick = async () => {
+    if (player.playing && !melodyOn) return stopByTap();
+    if (await micFirst()) playSong(false);
   };
 
   /** Toca a frase escondida ou os acordes para improvisar. */
@@ -662,10 +680,11 @@ export function createLessonView(
   function reportTiming(ended: boolean): string | null | void {
     const j = judge;
     judge = null;
-    if ((!ended && !stopTapped) || !j || (item.kind !== 'song' && item.kind !== 'rhythm')) return;
+    if ((!ended && !stopTapped) || !j || (item.kind !== 'song' && item.kind !== 'rhythm' && item.kind !== 'theory')) return;
     if (ended) j.settle(Infinity);
     const { right, total } = j.score();
     // nada conferido: só se explica no fim, quando era para haver resultado
+    if (!total && ended) stepFail = 'Sem resultado';
     if (!total) return ended ? (micLive() ? 'Não ouvi a gaita. Veja se o microfone está ligado e toque mais perto.' : 'Sem resultado: ligue o microfone para o app conferir as notas.') : undefined;
     const all = right === total;
     const chip = (n: SongNote, k: number): string => {
@@ -681,6 +700,11 @@ export function createLessonView(
     if (!ended) {
       showReport();
       return `Você parou antes do fim: acertou ${right} de ${total}.`;
+    }
+    if (item.kind === 'theory') {
+      stepFail = right / total < RHYTHM_PASS ? 'Tente de novo' : '';
+      showReport();
+      return `Você acertou ${right} de ${total}.${stepFail ? ' O mais comum: ' + summarize(j.reasons).split(' · ')[0].split(':')[0] + '.' : ''}`;
     }
     if (item.kind === 'rhythm') {
       if (right / total < RHYTHM_PASS) {
