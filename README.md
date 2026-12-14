@@ -39,9 +39,9 @@ npm run build    # gera dist/
 npm run icons    # refaz os ícones a partir de public/favicon.svg
 ```
 
-Cada push em `main` roda os testes e publica no GitHub Pages. O endereço base vem de `BASE_PATH`, em `vite.config.ts`. O microfone só funciona em HTTPS ou em localhost.
+Cada push em `main` roda os testes no GitHub e publica na Vercel: https://estudo-musical.vercel.app. O endereço base vem de `BASE_PATH`, em `vite.config.ts`. O microfone só funciona em HTTPS ou em localhost.
 
-O endereço antigo (GitHub Pages) mostra só a tela "O app mudou de endereço" (`src/ui/moved.ts`). O app antigo inteiro ainda abre com `?antigo`, para buscar gravações e cifras. Para ver essa tela no computador: `VITE_OLD=1 npm run build`.
+O endereço antigo (GitHub Pages) foi desligado em 14/12/2026. A tela "O app mudou de endereço" continua em `src/ui/moved.ts`, para o caso de religar; para vê-la no computador: `VITE_OLD=1 npm run build`.
 
 ## Conta e sincronização
 
