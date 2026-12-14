@@ -26,6 +26,7 @@ import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
+import { setupAwake } from './awake';
 import { buildHarp, highlightHarp } from './harp';
 import { createStaff } from './staff';
 
@@ -92,6 +93,9 @@ export function startApp(): void {
     stopMic,
     stream: () => mic.media,
   });
+
+  // ----- tela acesa durante o treino -----
+  const awake = setupAwake(() => mic.live, () => lesson.busy || theory.busy || guitar.busy);
 
   // ----- primeiros passos -----
   const guide = createGuide({
@@ -297,6 +301,7 @@ export function startApp(): void {
     const muted = performance.now() < mute || (onSequence() && lesson.hearing) || (mode === 'teo' && theory.busy);
     const b = mic.read();
     const f = smoother.push(muted ? 0 : yin(b, mic.sampleRate, LIVE_FMIN, FMAX, progress.inst === 'violao' ? GUITAR_FLOOR : undefined));
+    if (f) awake.touch();
     if (lagMeter) {
       // medindo o atraso: nada mais escuta os bipes
       if (lagMeter.push(f)) lagMeter = null;
@@ -350,6 +355,7 @@ export function startApp(): void {
     try {
       await mic.start();
       last = 0;
+      awake.touch();
       smoother.reset();
       $('mic').classList.add('live');
       $('mic').setAttribute('aria-label', 'Desligar microfone');
