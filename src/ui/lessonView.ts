@@ -8,6 +8,7 @@ import { isDone, practiced, resumeAt, type Stop } from '../lessons/place';
 import { addRun, advise, type Advice } from '../lessons/advice';
 import type { SkillSession } from '../lessons/skills';
 import { mySongs, putSong, removeSong } from '../lessons/mySongs';
+import { addTabs, readTabs, tabSongs } from '../lessons/tabs';
 import { TRAINING_SONGS, buildTraining, stageOf } from '../lessons/training';
 import { diagnose, hintText, HintFilter } from '../lessons/feedback';
 import { LESSON_HOLD_MS, lessonTarget, matchLessonRecording } from '../lessons/lessons';
@@ -20,7 +21,7 @@ import { amplitudeNear } from '../detection/spectrum';
 import { ExamplePlayer } from '../audio/examplePlayer';
 import { LESSON_NOTES } from '../theory/chapters';
 import { noteChip } from './chips';
-import { $, escapeHtml, setLabel } from './dom';
+import { $, escapeHtml, pickFile, setLabel } from './dom';
 import { highlightHarp, type Target } from './harp';
 import { createStaff, holeLabel } from './staff';
 import { createSongEditor } from './songEditor';
@@ -449,11 +450,13 @@ export function createLessonView(
   // ----- controles -----
   function fillSongs(): void {
     const mine = mySongs(progress);
-    songs = [...TRAINING_SONGS, ...mine];
+    const tabs = tabSongs(progress);
+    songs = [...TRAINING_SONGS, ...mine, ...tabs];
     const group = (name: string, list: Song[], extra = ''): string =>
       `<optgroup label="${name}">${list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.title)}</option>`).join('')}${extra}</optgroup>`;
     $('msong').innerHTML =
       group('Minhas canções', mine, `<option value="${NEW_SONG}">+ Escrever nova canção…</option>`) +
+      (tabs.length ? group('Minhas apostilas', tabs) : '') +
       SONG_LEVELS.map((name, k) => group(name, TRAINING_SONGS.filter((s) => (s.level ?? 1) === k + 1))).join('');
   }
   fillSongs();
@@ -490,6 +493,20 @@ export function createLessonView(
     editor.open(progress.songs?.find((s) => s.id === id));
   }
   $('m-new').onclick = () => write();
+  $('m-open').onclick = async () => {
+    const file = await pickFile();
+    if (!file) return;
+    const list = readTabs(await file.text().catch(() => ''));
+    if (!list?.length) return say(`"${file.name}" não é o arquivo certo. Procure "Estudo Musical - minhas músicas de gaita".`, true);
+    const old = progress.tabs;
+    const n = addTabs(progress, list);
+    if (!saveProgress(progress)) {
+      progress.tabs = old;
+      return say('O aparelho não deixou salvar. Libere espaço e tente de novo.', true);
+    }
+    reopen(tabSongs(progress)[0].id);
+    say(n ? `${n} ${n === 1 ? 'música nova' : 'músicas novas'} em "Minhas apostilas", da mais fácil à mais difícil.` : 'Músicas atualizadas: nenhuma nova.', true);
+  };
   $('m-edit').onclick = () => write(track);
   $('lmod').innerHTML = MODULES.map((m) => `<option value="${m.id}">${escapeHtml(m.title)}</option>`).join('');
   $('lmod').onchange = (e) => openTrack((e.target as HTMLSelectElement).value);

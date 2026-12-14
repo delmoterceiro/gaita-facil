@@ -17,9 +17,9 @@ export const stable = (v: unknown): string =>
     ? Object.fromEntries(Object.entries(x as Rec).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '';
 const same = (a: unknown, b: unknown): boolean => stable(a) === stable(b);
 
-/** O que vai para a conta: tudo, menos o atraso do microfone e as cifras abertas de uma lista. */
+/** O que vai para a conta: tudo, menos o atraso do microfone, as músicas das apostilas e as cifras abertas de uma lista. */
 export function shared(p: Progress): Shared {
-  const { lag: _, ...rest } = p;
+  const { lag: _, tabs: __, ...rest } = p;
   const s: Shared = JSON.parse(JSON.stringify(rest));
   if (s.sheets) s.sheets = s.sheets.filter((x) => !FROM_LIST.test(x.id));
   return merge({}, s, {}); // sem campos vazios nem desconhecidos
@@ -33,6 +33,7 @@ export function withLocal(s: Shared, p: Progress): Progress {
     best: {}, hits: {}, at: {}, runs: {}, level: {}, ...s,
     ...(p.lag !== undefined && { lag: p.lag }),
     ...(sheets.length && { sheets }),
+    ...(p.tabs?.length && { tabs: p.tabs }),
   };
 }
 

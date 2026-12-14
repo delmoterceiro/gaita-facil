@@ -5,7 +5,7 @@ const MARK = 'estudo-musical';
 /** Lista e tipo de cada campo que pode vir na cópia; o resto é ignorado. */
 const SHAPE: Record<keyof Progress, 'object' | 'array' | 'string' | 'number' | 'boolean'> = {
   best: 'object', hits: 'object', at: 'object', runs: 'object', level: 'object', known: 'object', done: 'object', stop: 'object',
-  songs: 'array', sheets: 'array',
+  songs: 'array', sheets: 'array', tabs: 'array',
   last: 'string', song: 'string', theory: 'string', inst: 'string', module: 'string',
   sessions: 'number', tol: 'number', lag: 'number', guide: 'boolean',
 };
@@ -33,6 +33,7 @@ export function readCopy(text: string): Copy | null {
     (Array.isArray(list) ? list : []).filter((s) => s && keys.every((k) => typeof s[k] === 'string') && /^\w+$/.test(s.id));
   if (progress.songs) progress.songs = texts(progress.songs, ['id', 'title', 'text']);
   if (progress.sheets) progress.sheets = texts(progress.sheets, ['id', 'title', 'text']);
+  if (progress.tabs) progress.tabs = texts(progress.tabs, ['id', 'title', 'text']);
   const date = new Date(String(x.date));
   return { date: isNaN(date.getTime()) ? new Date(0) : date, progress };
 }
@@ -42,15 +43,17 @@ export function applyCopy(p: Progress, c: Copy): Progress {
   const keep = <T extends { id: string }>(mine: T[] = [], theirs: T[] = []): T[] => [...theirs, ...mine.filter((m) => !theirs.some((t) => t.id === m.id))];
   const songs = keep(p.songs, c.progress.songs);
   const sheets = keep(p.sheets, c.progress.sheets);
+  const tabs = keep(p.tabs, c.progress.tabs);
   return {
     best: {}, hits: {}, at: {}, runs: {}, level: {}, ...c.progress,
     ...(p.lag !== undefined && { lag: p.lag }),
     ...(songs.length && { songs }),
     ...(sheets.length && { sheets }),
+    ...(tabs.length && { tabs }),
   };
 }
 
-/** Cifras abertas de uma lista: pesam muito para um link e podem ser abertas de novo. */
+/** Cifras abertas de uma lista (e as músicas das apostilas): pesam muito para um link e podem ser abertas de novo. */
 export const FROM_LIST = /^a[0-9a-f]{10}$/;
 
 const pipe = (b: Blob, t: CompressionStream | DecompressionStream): Promise<ArrayBuffer> =>
@@ -58,7 +61,7 @@ const pipe = (b: Blob, t: CompressionStream | DecompressionStream): Promise<Arra
 
 /** A cópia compactada, para ir no próprio link (depois do #, que não é enviado a nenhum servidor). */
 export async function toLink(p: Progress, when: Date): Promise<string> {
-  const light = { ...p, sheets: p.sheets?.filter((s) => !FROM_LIST.test(s.id)) };
+  const light = { ...p, tabs: undefined, sheets: p.sheets?.filter((s) => !FROM_LIST.test(s.id)) };
   const bytes = new Uint8Array(await pipe(new Blob([exportProgress(light, when)]), new CompressionStream('deflate-raw')));
   let s = '';
   for (const b of bytes) s += String.fromCharCode(b);

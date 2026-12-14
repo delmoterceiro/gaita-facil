@@ -54,6 +54,12 @@ export interface Song {
   meter?: number;
   /** 1 = fácil, 2 = média, 3 = usa a gaita inteira. */
   level?: 1 | 2 | 3;
+  /** Sem duração conhecida: treina nota por nota, sem "No tempo"; cada compasso é uma frase. */
+  untimed?: boolean;
+  /** Com `untimed`: a letra ou parte que cada frase acompanha. */
+  cues?: string[];
+  /** Autor e tom, mostrados em todas as etapas. */
+  about?: string;
   /** O que a música treina. */
   trains?: string;
   /** Compassos; o primeiro pode ser incompleto (a música começa antes do tempo 1). */
@@ -122,7 +128,7 @@ export type CourseItem =
   | { kind: 'theory'; id: string; label: string; seq: string[]; theory: Theory }
   | { kind: 'song'; id: string; label: string; seq: string[]; song: Song }
   | {
-      kind: 'drill'; id: string; label: string; seq: string[];
+      kind: 'drill'; id: string; label: string; seq: string[]; text?: string;
       /** Etapa do treino da música, 1 a 4. */
       stage: number;
       title: string;

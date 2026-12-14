@@ -58,6 +58,11 @@ export function hardPassages(seq: string[]): string[][] {
 export function phrasesOf(song: Song): SongNote[][][] {
   const size = BARS_PER_PHRASE * (song.bars.length > VERY_LONG_SONG ? 4 : song.bars.length > LONG_SONG ? 2 : 1);
   const out: SongNote[][][] = [];
+  if (song.untimed) {
+    const n = song.bars.length > LONG_SONG ? 2 : 1;
+    for (let i = 0; i < song.bars.length; i += n) out.push(song.bars.slice(i, i + n));
+    return out;
+  }
   // compasso incompleto do início não conta
   const pickup = beats(song.bars[0]) < (song.meter ?? BEATS_PER_BAR) ? 1 : 0;
   for (let i = pickup; i < song.bars.length; i += size) out.push(song.bars.slice(i === pickup ? 0 : i, i + size));
@@ -72,7 +77,7 @@ export function buildTraining(song: Song): CourseItem[] {
   const drill = (stage: number, title: string, tip: string, bars: SongNote[][]): void => {
     out.push({
       kind: 'drill', id: `m:${song.id}:${out.length}`, stage, title, tip, bars,
-      label: `${stage} · ${title}`, seq: holes(bars.flat()),
+      label: `${stage} · ${title}`, seq: holes(bars.flat()), text: song.about,
     });
   };
   const plain = (seq: string[]): SongNote[][] => [seq.map((hole) => ({ hole, beats: 1 }))];
@@ -99,7 +104,11 @@ export function buildTraining(song: Song): CourseItem[] {
     return true;
   };
   let n = 0;
-  for (const p of phrases) if (fresh(p)) drill(3, `Frase ${++n}`, 'Toque a frase inteira, sem pressa.', p);
+  for (const p of phrases) {
+    if (!fresh(p)) continue;
+    const cue = song.cues?.[song.bars.indexOf(p[0])];
+    drill(3, `Frase ${++n}${cue ? ': ' + cue : ''}`, 'Toque a frase inteira, sem pressa.', p);
+  }
 
   // 4. emendas: de duas em duas frases, depois acumulando até quase a música toda
   if (phrases.length > 2) {
@@ -111,6 +120,10 @@ export function buildTraining(song: Song): CourseItem[] {
     for (let to = 4; to < phrases.length; to += 2) join(0, to);
   }
 
+  if (song.untimed) {
+    drill(5, 'Música inteira', 'Use o ritmo que você conhece. Em "Ouvir", as notas duram todas iguais.', song.bars);
+    return out;
+  }
   // 5 e 6. música inteira, sem pressa e depois no tempo
   out.push({ kind: 'song', id: `m:${song.id}:inteira`, label: '5 e 6 · Música inteira e no tempo', seq, song });
   return out;

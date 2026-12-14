@@ -2,6 +2,7 @@
 
 import type { Run } from './lessons/advice';
 import type { MySong } from './lessons/mySongs';
+import type { TabSong } from './lessons/tabs';
 import type { Sheet } from './guitar/sheets';
 
 const KEY = 'gaitavoz-v1';
@@ -37,6 +38,8 @@ export interface Progress {
   lag?: number;
   /** Canções escritas pelo usuário; só existem neste aparelho. */
   songs?: MySong[];
+  /** Músicas das apostilas dele, abertas de um arquivo; não vão para a conta. */
+  tabs?: TabSong[];
   /** Cifras coladas pelo usuário; só existem neste aparelho. */
   sheets?: Sheet[];
   /** Acordes que o usuário já sabe montar. */
