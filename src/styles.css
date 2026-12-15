@@ -633,3 +633,6 @@ div.on-review .field{margin-top:18px}
 #b-file{width:100%;margin-bottom:10px}
 #b-changes li{margin:0 0 8px;padding-left:14px;border-left:3px solid var(--line)}
 #b-use:disabled{opacity:.45}
+#cfg .check{display:flex;align-items:center;gap:8px;min-height:44px}
+/* com a etiqueta de teste, o fim da página sobe acima dela */
+body.has-chip{padding-bottom:calc(var(--dock) + 72px + env(safe-area-inset-bottom))}

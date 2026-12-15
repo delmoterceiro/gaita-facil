@@ -45,6 +45,7 @@ export function setupTestHint(progress: Progress, here: () => string[]): void {
     shown = [...later, ...p.filter((t) => !later.includes(t))];
     // com a pergunta na tela, a etiqueta espera
     chip.classList.toggle('hide', !shown.length || !ask.classList.contains('hide'));
+    document.body.classList.toggle('has-chip', !chip.classList.contains('hide'));
     chip.classList.toggle('due', later.length > 0);
     chip.textContent = later.length
       ? (shown.length === 1 ? `Responder teste ${shown[0].id}` : `Responder ${shown.length} testes`)
