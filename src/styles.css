@@ -586,6 +586,9 @@ div.on-review .field{margin-top:18px}
 #x-list li{padding:10px 0 14px;border-bottom:1px solid var(--line)}
 #x-list li p{margin:0 0 4px}
 #x-list .field{margin-top:8px;font-size:14px}
+#x-list .xgo{width:100%;margin:6px 0 0}
+#x-list li.back{background:var(--card);box-shadow:0 0 0 2px var(--ink);border-radius:10px;padding-inline:8px}
+#backtests{position:fixed;z-index:5;right:12px;bottom:calc(var(--dock) + 12px + env(safe-area-inset-bottom));min-height:44px;border-radius:22px;background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 2px 8px #0004}
 #x-list input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 #x-sum,#x-msg{margin:0 0 8px}
 

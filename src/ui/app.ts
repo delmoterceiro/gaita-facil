@@ -26,6 +26,7 @@ import { setupAccount } from './accountView';
 import { createRecorderView } from './recorderView';
 import { createMetronomeView } from './metronomeView';
 import { createTestsView } from './testsView';
+import { TEST_PLACE } from '../appTests';
 import { setupStudyTime } from './studyTime';
 import { setupToday } from './todayView';
 import { READING_MS } from '../practice';
@@ -129,10 +130,54 @@ export function startApp(): void {
     else if (to === 'warm') lesson.warmUp();
     else lesson.goOn();
   });
-  const tests = createTestsView(progress);
+  /** Teste aberto pelo botão "Abrir o exercício": volta a ele depois. */
+  let testAt = '';
+  const tests = createTestsView(progress, (id) => {
+    testAt = id;
+    $('backtests').classList.remove('hide');
+    $('backtests').textContent = `Voltar aos testes (${id})`;
+    openPlace(TEST_PLACE[id]);
+  });
+  $('backtests').onclick = () => {
+    $('backtests').classList.add('hide');
+    for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
+    tests.open(testAt);
+  };
+  /** Leva a um lugar do app; ver `TEST_PLACE`. */
+  function openPlace(to: string): void {
+    const [kind, ...rest] = to.split(':');
+    const id = rest.join(':');
+    const gaita = (m: Mode): void => setInst('gaita', m);
+    window.scrollTo(0, 0);
+    if (kind === 'det' || kind === 'lic' || kind === 'mus') return gaita(kind);
+    if (kind === 'afi' || kind === 'cif') return setInst('violao', kind);
+    if (kind === 'g') {
+      gaita('lic');
+      return lesson.openItem(id);
+    }
+    if (kind === 't') {
+      setInst(progress.inst ?? 'gaita', 'teo');
+      return theory.openFrom(id);
+    }
+    if (kind === 'v') {
+      guitar.openLesson(id);
+      return setInst('violao', 'vio');
+    }
+    if (kind === 's') {
+      setInst('violao', 'vio');
+      return stage.open(id);
+    }
+    if (id === 'find' || id === 'abc') {
+      gaita('mus');
+      return id === 'find' ? lesson.findSong() : lesson.importAbc();
+    }
+    if (id === 'cfg') return $('gear').click();
+    (id === 'metro' ? metro : today).open();
+  }
   document.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => (b.dataset.open === 'metro' ? metro : today).open()));
   $('testsbtn').onclick = () => {
     cfg.close();
+    $('backtests').classList.add('hide');
     tests.open();
   };
 

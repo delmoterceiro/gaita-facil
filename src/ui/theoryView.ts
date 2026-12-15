@@ -23,8 +23,8 @@ export interface TheoryView {
   show(on: boolean): void;
   /** Capítulos do instrumento antes dos comuns; em 'comum', só os comuns. Os exercícios são só de gaita. */
   setArea(a: Area): void;
-  /** Abre um capítulo vindo de uma lição; `back` volta para ela. */
-  openFrom(id: string, back: () => void): void;
+  /** Abre um capítulo; vindo de uma lição, `back` volta para ela. */
+  openFrom(id: string, back?: () => void): void;
   tick(b: Float32Array, sr: number, f: number, midi: number, cents: number, dt: number, dip: boolean, level: number): void;
   target(): number | null;
   /** Exemplo ou pulso em andamento. */
@@ -249,7 +249,7 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
       reset();
     },
     openFrom(id, b) {
-      back = b;
+      back = b ?? null;
       open(list.find((c) => c.id === id) ?? list[0]);
     },
     tick(b, sr, f, midi, cents, dt, dip, level) {

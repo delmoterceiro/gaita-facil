@@ -41,6 +41,8 @@ function howTo(l: GuitarLesson, at: number): string {
 }
 
 export interface GuitarView {
+  /** Abre uma lição do violão pelo id. */
+  openLesson(id: string): void;
   show(tab: 'afi' | 'vio' | null): void;
   tick(f: number, level: number, dt: number): void;
   mic(): void;
@@ -401,6 +403,14 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   };
 
   return {
+    openLesson(id) {
+      const i = GUITAR_LESSONS.findIndex((l) => l.id === id);
+      if (i >= 0 && tab === 'vio') open(i);
+      else if (i >= 0) {
+        idx = i;
+        opened = false;
+      }
+    },
     get busy() {
       return !!pos;
     },

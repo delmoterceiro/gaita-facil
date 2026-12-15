@@ -77,6 +77,10 @@ export interface LessonView {
   warmUp(): void;
   /** Abre a busca de músicas. */
   findSong(): void;
+  /** Abre uma lição de qualquer módulo. */
+  openItem(id: string): void;
+  /** Abre a janela de importar ABC. */
+  importAbc(): void;
   target(): Target;
   /** O exercício mostra na gaita o que foi ouvido (um acorde, por exemplo, não mostra). */
   readonly showHeard: boolean;
@@ -600,10 +604,10 @@ export function createLessonView(
     warming = false;
   }
   const abc = createAbcView((s) => editor.open({ id: '', title: s.title, meter: s.meter, text: s.text, about: s.about }));
-  $('m-abc').onclick = () => {
+  const importAbc = ($('m-abc').onclick = (): void => {
     pause();
     abc.open();
-  };
+  });
   $('m-open').onclick = $('m-open2').onclick = async () => {
     const file = await pickFile();
     if (!file) return;
@@ -1050,6 +1054,12 @@ export function createLessonView(
     goOn,
     warmUp,
     findSong,
+    importAbc,
+    openItem(id) {
+      const m = MODULES.find((x) => x.items.some((c) => c.id === id));
+      returnTo = null;
+      if (m) jump({ track: m.id, id });
+    },
     show(tab) {
       const on = tab !== null;
       active = on;

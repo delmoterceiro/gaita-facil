@@ -149,3 +149,25 @@ it('segunda posição e campo harmônico: as notas dos exemplos estão certas', 
   expect(family.map(([a, b, c]) => `${b - a}${c - b}`)).toEqual(['43', '34', '34', '43', '43', '34', '33', '43']);
   expect(ch('G.5').examples[1].notes.at(-1)!.midi! % 12).toBe(7);
 });
+
+describe('Abrir o exercício de cada teste', () => {
+  it('todo lugar existe no app', async () => {
+    const { TEST_PLACE, TESTS } = await import('../src/appTests');
+    const { MODULES } = await import('../src/lessons/modules');
+    const { GUITAR_LESSONS } = await import('../src/guitar/lessons');
+    const { COURSE_SONGS } = await import('../src/guitar/courseSongs');
+    const { CHAPTERS } = await import('../src/theory/chapters');
+    const chapters = JSON.stringify(CHAPTERS);
+    for (const [id, to] of Object.entries(TEST_PLACE)) {
+      expect(TESTS.some((t) => t.id === id), id).toBe(true);
+      const [k, ...r] = to.split(':');
+      const x = r.join(':');
+      if (k === 'g') expect(MODULES.some((m) => m.items.some((c) => c.id === x)), to).toBe(true);
+      else if (k === 'v') expect(GUITAR_LESSONS.some((l) => l.id === x), to).toBe(true);
+      else if (k === 's') expect(COURSE_SONGS.some((s) => s.id === x), to).toBe(true);
+      else if (k === 't') expect(chapters, to).toContain(`"id":"${x}"`);
+      else if (k === 'd') expect(['today', 'metro', 'cfg', 'find', 'abc'], to).toContain(x);
+      else expect(['det', 'lic', 'mus', 'afi', 'cif'], to).toContain(k);
+    }
+  });
+});

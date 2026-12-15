@@ -1,15 +1,17 @@
 // Ajustes: lista de testes para responder no próprio aparelho.
-import { TESTS, TEST_GROUPS, resultText, type Check } from '../appTests';
+import { TESTS, TEST_GROUPS, TEST_PLACE, resultText, type Check } from '../appTests';
 import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml } from './dom';
 import { versionText } from './update';
 
 export interface TestsView {
-  open(): void;
+  /** `at`: abre no teste em que a pessoa estava. */
+  open(at?: string): void;
   readonly isOpen: boolean;
 }
 
-export function createTestsView(progress: Progress): TestsView {
+/** `go`: leva ao lugar do teste. */
+export function createTestsView(progress: Progress, go: (id: string) => void): TestsView {
   const box = $<HTMLDialogElement>('tests');
   const checks = (): Record<string, Check> => (progress.checks ??= {});
 
@@ -35,12 +37,18 @@ export function createTestsView(progress: Progress): TestsView {
     $('x-list').innerHTML = TEST_GROUPS.map((g, i) =>
       `<details${i ? '' : ' open'}><summary></summary><ul>${g.tests.map((t) =>
         `<li data-id="${t.id}"><p><b>${t.id}.</b> ${escapeHtml(t.do)}</p><p class="tip">Deve acontecer: ${escapeHtml(t.see)}</p>` +
+        (TEST_PLACE[t.id] ? `<button type="button" class="xgo" data-go="${t.id}">Abrir o exercício</button>` : '') +
         `<div class="ctl two-tabs"><button type="button" data-ok="1">Passou</button><button type="button" data-ok="0">Falhou</button></div>` +
         `<label class="field">O que você viu (opcional)<input type="text" maxlength="300" autocomplete="off"></label></li>`).join('')}</ul></details>`).join('');
     document.querySelectorAll<HTMLElement>('#x-list li').forEach(paint);
     counts();
   }
   $('x-list').onclick = (e) => {
+    const to = (e.target as HTMLElement).closest<HTMLElement>('[data-go]')?.dataset.go;
+    if (to) {
+      box.close();
+      return go(to);
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-ok]');
     if (!b) return;
     const li = b.closest<HTMLElement>('li')!;
@@ -76,11 +84,16 @@ export function createTestsView(progress: Progress): TestsView {
   $('x-close').onclick = () => box.close();
 
   return {
-    open() {
+    open(at) {
       $('x-msg').textContent = '';
       render();
       box.showModal();
       $('x-list').scrollTop = 0;
+      const li = at ? $('x-list').querySelector<HTMLElement>(`li[data-id="${at}"]`) : null;
+      if (!li) return;
+      document.querySelectorAll('#x-list details').forEach((d) => ((d as HTMLDetailsElement).open = d.contains(li)));
+      li.classList.add('back');
+      li.scrollIntoView({ block: 'center' });
     },
     get isOpen() {
       return box.open;
