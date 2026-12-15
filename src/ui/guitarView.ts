@@ -11,6 +11,7 @@ import { GUITAR_LESSONS, GUITAR_MODULES, numbered, playPosition, rightHand, type
 import { CHAPTERS } from '../theory/chapters';
 import { isDone, missingIn, missingText, practiced, resumeAt, skippedAt, type Stop } from '../lessons/place';
 import { saveProgress, type Progress } from '../storage';
+import { exerciseDone } from './testHint';
 import { $, escapeHtml, setLabel } from './dom';
 import { chordDiagram, fretboard } from './guitarArt';
 import { beatChips, songButton } from './songStage';
@@ -52,6 +53,8 @@ export interface GuitarView {
   readonly busy: boolean;
   /** Teoria na tela, para o resumo de estudo. */
   readonly reading: boolean;
+  /** Lição aberta, como em `TEST_PLACE`. */
+  readonly place: string;
 }
 interface Deps {
   getTol: () => number;
@@ -252,6 +255,7 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
     practiced(progress, 'vio', STOPS[idx], hits() >= l.times);
     saveProgress(progress);
     markLists();
+    if (hits() >= l.times) exerciseDone();
     if (hits() < l.times) {
       if (l.kind === 'play') {
         render();
@@ -403,6 +407,9 @@ export function createGuitarView(progress: Progress, d: Deps): GuitarView {
   };
 
   return {
+    get place() {
+      return 'v:' + GUITAR_LESSONS[idx].id;
+    },
     openLesson(id) {
       const i = GUITAR_LESSONS.findIndex((l) => l.id === id);
       if (i >= 0 && tab === 'vio') open(i);

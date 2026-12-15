@@ -29,6 +29,7 @@ import { createTestsView } from './testsView';
 import { TEST_PLACE } from '../appTests';
 import { setupStudyTime } from './studyTime';
 import { setupToday } from './todayView';
+import { setupTestHint } from './testHint';
 import { READING_MS } from '../practice';
 import { GUITAR_FLOOR } from '../guitar/guitar';
 import { INST_NAME, type Inst } from '../recording/name';
@@ -143,6 +144,9 @@ export function startApp(): void {
     for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
     tests.open(testAt);
   };
+  // aviso de teste na tela do exercício
+  setupTestHint(progress, () =>
+    mode === 'lic' || mode === 'mus' ? [mode, lesson.place] : mode === 'teo' ? [theory.place] : mode === 'vio' ? [guitar.place] : [mode]);
   /** Leva a um lugar do app; ver `TEST_PLACE`. */
   function openPlace(to: string): void {
     const [kind, ...rest] = to.split(':');

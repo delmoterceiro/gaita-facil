@@ -14,6 +14,7 @@ import { $, escapeHtml } from './dom';
 import { noteChip } from './chips';
 import { GUITAR_PARTS, chordDiagram, guitarParts } from './guitarArt';
 import { HARP_PARTS, harpFront } from './harpArt';
+import { exerciseDone } from './testHint';
 import { highlightHarp } from './harp';
 import { holeLabel } from './staff';
 
@@ -32,6 +33,8 @@ export interface TheoryView {
   readonly busy: boolean;
   /** Há som saindo do app: não escutar. */
   readonly hearing: boolean;
+  /** Capítulo aberto, como em `TEST_PLACE`. */
+  readonly place: string;
 }
 
 export function createTheoryView(progress: Progress, getTol: () => number, muteUntil: (t: number) => void, micLive: () => boolean, startMic: () => Promise<string>): TheoryView {
@@ -88,6 +91,7 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
 
   function finish(text: string): void {
     finished = true;
+    exerciseDone();
     say(text);
     render();
   }
@@ -225,6 +229,9 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
   };
 
   return {
+    get place() {
+      return 't:' + ch.id;
+    },
     get busy() {
       return examples.playing || pulse.playing;
     },

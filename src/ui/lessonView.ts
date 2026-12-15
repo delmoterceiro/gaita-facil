@@ -29,6 +29,7 @@ import { createSongEditor } from './songEditor';
 import { createBehind } from './behind';
 import { createSongFinder } from './songFinder';
 import { harpFront, mouthArt } from './harpArt';
+import { exerciseDone } from './testHint';
 import { createAbcView } from './abcView';
 import { creditText } from '../lessons/credits';
 import { difficulty } from '../lessons/finder';
@@ -96,6 +97,8 @@ export interface LessonView {
   readonly busy: boolean;
   /** Teoria na tela, para o resumo de estudo. */
   readonly reading: boolean;
+  /** Lugar do item aberto, como em `TEST_PLACE`. */
+  readonly place: string;
   /** A melodia está saindo pelo alto-falante. */
   readonly hearing: boolean;
 }
@@ -366,6 +369,7 @@ export function createLessonView(
 
   const nextModule = (): (typeof MODULES)[number] | undefined => MODULES[MODULES.findIndex((m) => m.id === track) + 1];
   function finishItem(text: string, seconds = NEXT_SECONDS): void {
+    exerciseDone();
     const n = next();
     if (item.kind === 'theory') hit(true);
     if (item.kind !== 'theory') $('lrepeat').classList.remove('hide');
@@ -1040,6 +1044,9 @@ export function createLessonView(
   openTrack(resume()?.track ?? 'lic');
 
   return {
+    get place() {
+      return 'g:' + item.id;
+    },
     get busy() {
       return player.playing || ear.playing;
     },

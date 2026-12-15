@@ -598,7 +598,16 @@ div.on-review .field{margin-top:18px}
 #x-list summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 #x-list summary::before{content:'▸';margin-right:8px}
 #x-list details[open]>summary::before{content:'▾'}
-#x-list li{padding:10px 0 14px;border-bottom:1px solid var(--line)}
+#x-list li,#tpl-list li{padding:10px 0 14px;border-bottom:1px solid var(--line)}
+#tpl-list{list-style:none;margin:0;padding:0}
+#tpl-list li p{margin:0 0 4px}
+#tpl-list .field{margin-top:8px;font-size:14px}
+#testchip{position:fixed;z-index:5;left:12px;bottom:calc(var(--dock) + 12px + env(safe-area-inset-bottom));min-height:44px;border-radius:22px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 8px #0002;font-size:14px}
+#testchip.due{background:var(--ink);color:#fff;border-color:var(--ink)}
+#testask{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(var(--dock) + 64px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 4px 16px #0003}
+#testask p{margin:0 0 8px;font-weight:600}
+#testask .ctl{display:flex;gap:8px}
+#testask button{flex:1;min-height:44px}
 #x-list li p{margin:0 0 4px}
 #x-list .field{margin-top:8px;font-size:14px}
 #x-list .xgo{width:100%;margin:6px 0 0}

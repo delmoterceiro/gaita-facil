@@ -150,6 +150,8 @@
   <p class="msg" id="msg"></p>
 </section>
 <button class="hide" id="backtests">Voltar aos testes</button>
+<button class="hide" id="testchip" aria-live="polite"></button>
+<div class="hide" id="testask" role="status"><p id="ta-text"></p><div class="ctl"><button id="ta-yes" class="main">Sim</button><button id="ta-no">Não</button><button id="ta-later">Depois</button></div></div>
 
 <main class="wrap">
   <section class="panel" id="p-det">
@@ -220,6 +222,7 @@
   <p class="tip" id="updmsg" aria-live="polite"></p>
   <button id="install" class="hide">Instalar no celular</button>
   <button id="testsbtn">Testes do app</button>
+  <label class="check"><input type="checkbox" id="testhint"> Mostrar aviso de teste nas telas</label>
   <button id="cfgguide" class="gonly">Ver os primeiros passos</button>
   <button class="main" id="cfgclose">Fechar</button>
 </dialog>
@@ -359,6 +362,12 @@
   <div id="x-list"></div>
   <p class="smsg" id="x-msg" aria-live="polite"></p>
   <div class="gnav"><button id="x-close">Fechar</button><button class="main" id="x-send">Enviar</button></div>
+</dialog>
+
+<dialog id="testpanel" aria-labelledby="tpl-title">
+  <h2 id="tpl-title">Testes do app</h2>
+  <ul id="tpl-list"></ul>
+  <div class="gnav"><button class="main" id="tpl-close">Voltar ao exercício</button></div>
 </dialog>
 
 <dialog id="guide" aria-labelledby="g-title">
