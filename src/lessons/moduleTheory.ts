@@ -66,7 +66,7 @@ export const WHOLE_THEORY: Theory[] = [
 export const SOUND_THEORY: Theory[] = [
   example('st1', 'De onde vem o som bonito', '4 -4 5 -5', 'O ar vem da barriga, não das bochechas. Garganta aberta, ombros soltos e os lábios úmidos por dentro da gaita, não só encostados. Se a nota sai presa, é quase sempre força demais.'),
   example('st2', 'Separar e ligar', '5 5 4', 'Há dois jeitos de ir de uma nota a outra. Separando, a língua corta o ar, como em "tá, tá". Ligando, o ar não para e só a gaita anda. A mesma melodia muda de jeito conforme a escolha.'),
-  example('st3', 'Vibrato', '-4 4 -4', 'Vibrato é um balanço leve e regular do som em torno da nota. Ele dá vida às notas longas. Nasce na garganta ou na mão em concha, não na força do ar. Vá devagar: cinco minutos por dia bastam.'),
+  example('st3', 'Vibrato', '-4 4 -4', 'Vibrato é um balanço leve e regular do som em torno da nota. Ele dá vida às notas longas. Nasce na garganta ou na mão em concha, não na força do ar. Vá devagar.'),
   example('bt1', 'Como o bend funciona', '4 -4 4', 'Bend é fazer a nota aspirada descer sem trocar de furo. Quem faz isso é a língua, que recua e muda o espaço dentro da boca: passe de "i" para "ô". Força não ajuda. Leva dias ou semanas, e nenhuma música do curso depende dele.'),
 ];
 
