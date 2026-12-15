@@ -28,12 +28,19 @@ import { createStaff, holeLabel } from './staff';
 import { createSongEditor } from './songEditor';
 import { createBehind } from './behind';
 import { createSongFinder } from './songFinder';
+import { harpFront, mouthArt } from './harpArt';
 import { createAbcView } from './abcView';
 import { creditText } from '../lessons/credits';
 import { difficulty } from '../lessons/finder';
 
 const NEXT_SECONDS = 6;
 const THEORY_SECONDS = 3;
+/** Figuras das lições que precisam de uma. */
+const LESSON_ART: Record<string, () => string> = {
+  tg: () => harpFront({ hi: [4, 5, 6, 7], sides: true }) + '<figcaption>Os furos em destaque, do 4 ao 7, são o meio da gaita, onde você começa.</figcaption>',
+  n1: () => mouthArt() + '<figcaption>Bico de assobio: os lábios cobrem um furo só.</figcaption>',
+  st3: () => `<img src="${import.meta.env.BASE_URL}img/vibrato.jpg" alt="Homem tocando gaita com as duas mãos em concha em volta dela" width="560" height="420" loading="lazy"><figcaption>Mãos em concha: abrir e fechar os dedos de trás faz o "uá-uá". Foto: Domenico Adornato, Unsplash.</figcaption>`,
+};
 /** Lição "Nota longa", usada para aquecer. */
 const WARM_UP = 'n2';
 /** Entre um passo e outro das aulas guiadas. */
@@ -477,6 +484,13 @@ export function createLessonView(
     const text = item.kind === 'theory' ? item.theory.text : 'text' in item ? item.text ?? '' : '';
     $('tp-text').classList.toggle('hide', !text);
     $('tp-text').textContent = text;
+    const art = active ? LESSON_ART[item.id] : undefined;
+    $('lart').classList.toggle('hide', !art);
+    const artKey = art ? item.id : '';
+    if ($('lart').dataset.id !== artKey) {
+      $('lart').dataset.id = artKey;
+      $('lart').innerHTML = art?.() ?? '';
+    }
     $('strains').textContent = item.kind !== 'song' ? ''
       : [item.song.trains && `Esta música treina: ${item.song.trains}.`, `Dificuldade ${difficulty(item.song)} de 5.`, creditText(item.song) || item.song.about].filter(Boolean).join(' ');
     const info = LESSON_NOTES[item.id];

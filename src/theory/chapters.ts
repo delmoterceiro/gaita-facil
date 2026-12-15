@@ -43,7 +43,7 @@ export interface Chapter {
   gaita?: string;
   violao?: string;
   /** Desenho que acompanha o texto. */
-  art?: 'violao' | 'acorde';
+  art?: 'violao' | 'acorde' | 'gaita';
   examples: Example[];
   /** Exercício com a gaita. */
   exercise?: Exercise;
@@ -345,6 +345,7 @@ export const GROUPS: { title: string; area: Area; chapters: Chapter[] }[] = [
     chapters: [
       {
         id: 'G.1', title: 'Partes da gaita',
+        art: 'gaita',
         text: 'No meio fica o pente, com os dez furos. Em cima e embaixo dele estão as placas com as palhetas, lâminas de metal que vibram com o ar. As tampas protegem as palhetas e projetam o som.',
         gaita: 'Guarde a gaita seca: bata de leve com os furos para baixo depois de tocar.',
         examples: [],

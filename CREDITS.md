@@ -75,3 +75,11 @@ Inter e Outfit, licença SIL Open Font License 1.1.
 ## Músicas do usuário
 
 Canções escritas, músicas importadas em ABC, apostilas e cifras não fazem parte deste projeto: ficam no aparelho de quem as abriu.
+
+## Fotos
+
+| Onde | Autor | Licença |
+|---|---|---|
+| Lição "Vibrato" (mãos em concha) | Domenico Adornato, https://unsplash.com/photos/6env2tNX1Xk | Licença Unsplash (uso livre) |
+
+Os desenhos da gaita foram feitos para este app.

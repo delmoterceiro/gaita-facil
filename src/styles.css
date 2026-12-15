@@ -288,6 +288,21 @@ dialog .tip{margin:6px 0 18px}
 .vlinks button{flex:1 1 100%;max-width:420px}
 #v-bpmbox{justify-content:center}
 
+/* Gaita desenhada */
+.hcover{fill:#b8c4cf;stroke:#7d8ea0;stroke-width:1.5}
+.hplate{fill:#8d99a6}
+.hcomb{fill:#2c3e55}
+.hhole{fill:#0d1622}
+.hhole.hi{fill:var(--blow)}
+.hnum{font:700 14px Outfit,sans-serif;fill:var(--ink);text-anchor:middle}
+.hside{font:600 13px Inter,sans-serif;fill:var(--mut)}
+.hside.end{text-anchor:end}
+.hlips{fill:#d9776455;stroke:#b4473a;stroke-width:3}
+.hcap{font:600 13px Inter,sans-serif;fill:var(--warn);text-anchor:middle}
+.hcap.ok{fill:var(--ok)}
+.lart{margin:8px auto;max-width:520px}
+.lart img{display:block;width:100%;max-width:300px;height:auto;margin:0 auto;border-radius:10px}
+.lart figcaption{font-size:14px;color:var(--mut);text-align:center;margin-top:4px}
 /* Partes do violão */
 #teo-art svg[viewBox^="0 0 360"]{max-width:620px}
 #teo-art [data-part]{cursor:pointer}

@@ -13,6 +13,7 @@ import { saveProgress, type Progress } from '../storage';
 import { $, escapeHtml } from './dom';
 import { noteChip } from './chips';
 import { GUITAR_PARTS, chordDiagram, guitarParts } from './guitarArt';
+import { HARP_PARTS, harpFront } from './harpArt';
 import { highlightHarp } from './harp';
 import { holeLabel } from './staff';
 
@@ -95,13 +96,15 @@ export function createTheoryView(progress: Progress, getTol: () => number, muteU
 
   function renderArt(): void {
     $('teo-art').classList.toggle('hide', !ch.art);
-    $('teo-parts').classList.toggle('hide', ch.art !== 'violao');
-    $('teo-art').innerHTML = ch.art === 'violao' ? guitarParts(part) : ch.art === 'acorde' ? chordDiagram(CHORD.Em) : '';
-    if (ch.art !== 'violao') return;
-    const p = GUITAR_PARTS.find((x) => x.id === part)!;
+    const parts = ch.art === 'gaita' ? HARP_PARTS : ch.art === 'violao' ? GUITAR_PARTS : null;
+    $('teo-parts').classList.toggle('hide', !parts);
+    if (parts && !parts.some((x) => x.id === part)) part = parts[0].id;
+    $('teo-art').innerHTML = ch.art === 'violao' ? guitarParts(part) : ch.art === 'gaita' ? harpFront({ on: part }) : ch.art === 'acorde' ? chordDiagram(CHORD.Em) : '';
+    if (!parts) return;
+    const p = parts.find((x) => x.id === part)!;
     $('teo-partname').textContent = p.name;
     $('teo-parttext').textContent = p.text;
-    $('teo-partbtns').innerHTML = GUITAR_PARTS.map((x) => `<button data-part="${x.id}" aria-pressed="${x.id === part}">${x.name}</button>`).join('');
+    $('teo-partbtns').innerHTML = parts.map((x) => `<button data-part="${x.id}" aria-pressed="${x.id === part}">${x.name}</button>`).join('');
   }
 
   /** Nota do pulso: a da vez, ou o que o app ouviu nela. */
