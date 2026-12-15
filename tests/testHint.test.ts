@@ -6,7 +6,7 @@ describe('Aviso de teste na tela', () => {
   it('mostra só os testes sem resposta do lugar aberto', () => {
     expect(pendingAt(['t:G.1'], {}).map((t) => t.id)).toEqual(['A30']);
     expect(pendingAt(['t:G.1'], { A30: { ok: true, at: 1 } })).toEqual([]);
-    expect(pendingAt(['lic', 'g:n1'], {}).map((t) => t.id).sort()).toEqual(['G29', 'G31', 'G32']);
+    expect(pendingAt(['lic', 'g:n1'], {}).map((t) => t.id).sort()).toEqual(['A31', 'G29', 'G31', 'G32']);
   });
   it('lugar sem teste não mostra nada', () => {
     expect(pendingAt(['g:nada'], {})).toEqual([]);
